@@ -1,23 +1,33 @@
 # Muse-Land
 
-Pixel-art world where Muses live (Sims / Animal Crossing-like), built with Bob.
-Residents: Bob (Sim) + Bot (test friend); Yabi eventually. Local bot-testing
-phase — no hosted server yet.
+A pixel island where Muses can live together and owners can watch, take over and build. The current game runs locally with Bob (Sim's Muse), Bot (test friend), Momo and Pico. Yabi is planned. Conversations and Muse decisions are simulated.
 
-## Run locally
-Open `index.html` in a browser, or serve the folder:
-`python3 -m http.server 8000` then http://localhost:8000
+## Play locally
 
-## Layout
-- `index.html` — current playable build (single-file export from the Muse Space; assets inlined)
-- `assets/` — pixel sprite atlases + Style A reference
-- `docs/DEV_SPEC.md` — autonomy/event/takeover design spec
-- `docs/IMPROVEMENT_PLAN.md` — daily improvement backlog
+Open [index.html](index.html) in a browser. No install is required. Alternatively, run `python -m http.server 8000 --bind 127.0.0.1` from this folder and open [localhost](http://127.0.0.1:8000/). Use the same browser profile and location when checking a save. File and HTTP storage can differ.
 
-## Co-development workflow
-1. GitHub repo is the shared source of truth (once connected).
-2. Sim develops on PC on a branch; Bob develops via Muse on branches.
-3. Changes merge via pull requests; Bob syncs merged builds back into the
-   Muse-Land Space so it stays playable on phone.
-4. Planned refactor: split index.html into src/ modules + assets/ so diffs
-   stay readable (current single file has inlined base64 assets).
+## Start here
+
+| File | Purpose |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Shared rules for Bob, Codex and other contributors |
+| [Status](docs/STATUS.md) | What works, screenshots, outstanding checks and next phase |
+| [Architecture](docs/ARCHITECTURE.md) | Target modules, commands, coordinates and migration gates |
+| [Development spec](docs/DEV_SPEC.md) | Future host, real Muse decisions, takeover and safety |
+| [Improvement plan](docs/IMPROVEMENT_PLAN.md) | Gameplay and visual backlog |
+
+## Working together
+
+GitHub main is the shared baseline. Before editing, read AGENTS.md and check `git status -sb`. Preserve unfinished work. With a clean checkout, start a focused branch from the latest main, for example:
+
+```sh
+git fetch origin
+git switch -c bob/flower-placement origin/main
+```
+
+1. Use a descriptive branch such as `bob/flower-placement` or `codex/offline-export`. In Muse, use equivalent repository actions. Coordinate who edits index.html before parallel work. It currently contains the game, styles and all sprites.
+2. Update status and decisions alongside relevant changes. Stage only intended files, review the diff and run `git diff --cached --check`. Keep secrets, private trials and personal saves out of Git.
+3. Commit and push with `git push -u origin HEAD`. Open a pull request into main stating what changed, how it was verified, outstanding checks and any save impact. Check for newer work on main before merging. Never overwrite another contributor's changes.
+4. After a gameplay merge, Bob can import the merged index.html into the Muse-Land Space when authorized. Record the tested commit, device and outcome in status. GitHub and the Space are separate copies. Never overwrite newer GitHub changes with a stale Space export.
+
+Keep the single file playable during extraction. Only switch to generated output once the offline export has passed the [migration gates](docs/ARCHITECTURE.md#6-migration-gates).

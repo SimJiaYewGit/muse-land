@@ -1,0 +1,111 @@
+# Muse-Land game architecture
+
+**Target architecture for the shared pixel island.** See [status and baseline](STATUS.md) for what runs today. One world simulation should run locally with scripted residents and on an authoritative host later. Keep the browser game playable as one self-contained file throughout. Start with plain JavaScript modules, Canvas and simple records. A framework, engine rewrite and separate backend services can wait.
+
+## 1. Ownership and module tree
+
+This is a target layout. Create folders only as their first responsibility moves out of the single file. The current hand-authored index.html becomes generated only after export parity.
+
+```text
+/
+  AGENTS.md              Stable rules for everyone editing the shared project.
+  README.md              Run, verify, export and sync instructions.
+  index.html             Playable Muse Space export on main.
+  docs/                  Decisions, feature status, protocol spec and playtest evidence.
+  assets/                Editable art, sprite atlases, portraits and audio.
+  content/               Validated game data with stable IDs.
+    maps/                Terrain, dimensions, spawn points and initial instances.
+    catalog/             Object types, footprints, allowed verbs and art references.
+    residents/           Public appearance manifests and scripted test profiles.
+  src/                   Hand-authored game source.
+    app/                 Entry points, clock driver and local or hosted wiring.
+    contracts/           Versioned command, event, snapshot and save formats.
+    simulation/          Sole writer of canonical world state.
+      world/             Spatial queries, movement, collision and placement.
+      systems/           Interaction rules, routines, relationships and inventory.
+      control/           Controller leases, policies and action validation.
+    controllers/         Translate human input, scripted minds and ambient routines into commands.
+    presentation/        Read-only views and device-specific behaviour.
+      render/            Canvas layers, camera, projection, interpolation and sprites.
+      ui/                HUD, chat, build palette, controls and owner digest.
+    adapters/            Side effects behind narrow interfaces.
+      storage/           Browser saves, schema migrations and later host persistence.
+      network/           Future snapshot transport, reconnect and command submission.
+      muse/              Future event delivery and MCP decision translation.
+  host/                  Future trusted sessions, world runner and private data services.
+  tools/                 Asset checks, offline packaging and export verification.
+  tests/                 Headless rule tests, save fixtures and browser smoke checks.
+```
+
+**Dependency rule.** Contracts are plain data. Simulation consumes validated content and contracts. Controllers consume scoped views and emit commands. Presentation consumes views and emits input. Adapters translate external formats. Only the entry point assembles them. The host is excluded from the browser export. These are module boundaries inside a small application, not separate deployments.
+
+## 2. One action path
+
+```text
+INPUT                         SIMULATION                      EVENTS                RENDER / UI
+pointer / keys / touch --+
+scripted resident -------+--> ordered commands --> validate --> apply --> facts --> scoped views --> Canvas
+ambient routine ---------+         |                  |           |         |             +-------> HUD / digest
+real Muse via MCP -------+         |                  |           |         +--> significance filter
+                                   |                  |           |                    |
+                              actor/session      reject reason    +--> snapshot         v
+                                   |                  |                + save       Muse inbox
+                                   |                  +--> requester only              |
+                                   +<---------- new decision via authenticated adapter-+
+```
+
+An input asks for a change. An event records an accepted outcome. A snapshot describes what is true now. A new viewer can draw the island from a snapshot without replaying chat or effects. The renderer also reads positions on quiet ticks. An event never grants permission to mutate state.
+
+**Example.** Sim taps a flower in Build mode, then taps the ground. The camera converts the tap to a tile. A scripted Bot or real Muse can request the same placement directly. The simulation checks authority, reach, ownership, footprint, cost and occupancy. A successful placement creates one stable object ID and one ObjectPlaced event. The renderer draws the flower, the digest can credit its creator and the save captures it. If two residents request the same tile, the first valid command in authoritative order wins. The other gets an occupied result without losing an item.
+
+## 3. State and timing
+
+| Record | Minimum responsibility |
+| --- | --- |
+| World | World and map IDs, tick, game clock, random seed and generator state, residents and placed objects keyed by stable ID. |
+| Resident | Foot position, facing, activity, current goal and public appearance ID. Keep controller identity separate from resident identity. |
+| Object | Instance ID, type ID, tile anchor, owner and mutable state. The catalog defines dimensions and supported interactions. |
+| Command | Unique request ID, actor, action and arguments. Trusted entry point attaches verified controller, sequence and control generation. |
+| Event | Stable event ID, tick, cause, actor, controller attribution, outcome and audience. Send only permitted fields to each recipient. |
+| View | Read-only visible world plus permitted private UI state. Keep camera, hover, particles, menus and interpolation out of saves. |
+
+Use a single simulation writer per world. At each step, expire leases, process control changes, then consume commands in stable sequence, advance movement and resolve interactions. Publish a consistent view and ordered facts after the step. Schedule follow-up actions for a later step to avoid recursive updates. Store scheduled work as due ticks and data instead of JavaScript callbacks.
+
+**Proposed starting rates.** The current frame loop advances game logic during drawing. The spec suggests 4 Hz. Test fixed 20 Hz movement for responsive takeover and run slower ambient decisions every fifth step (4 Hz). Render independently with interpolation. Compare input latency, collision, frame time and battery use on phone before settling on rates. Retain four-frame walk cycles independently of tick rate.
+
+Use game time for routines, simulation ticks for movement and trusted elapsed or UTC time for real leases and inbox deadlines. Inject time and seeded randomness for repeatable tests. Pause local play when suspended and discard excess catch-up time. In hosted play the server continues and a returning browser requests a fresh snapshot. Never infer unattended progress from a closed local tab.
+
+## 4. Coordinates and presentation
+
+- Preserve [the playable map](https://github.com/SimJiaYewGit/muse-land/blob/b8a1ede/index.html#L536-L537). Origin is top left, +X right, +Y down. Current size is 960 × 640 logical units, or 30 columns × 20 rows at 32 units per tile. The spec's 64 × 64 map is a possible future content size. Changing to one unit per tile would require explicit migration.
+- Store continuous world positions for movement and integer (column, row) for placement. Bounds are half-open. Tile index is floor(position / 32), centre is (index + 0.5) × 32. Thus (31.9, 32) maps to (0, 1) with centre (16, 48). Reject out-of-bounds positions before querying terrain.
+- A resident's position is its ground contact point. Anchor multi-tile footprints at their top-left tile. Use the bottom centre of the occupied footprint for object depth. Sort by layer, ground Y, then stable ID. Sprite offsets, transparent padding and overhangs never define collision.
+- Pointer client coordinates become canvas-relative CSS pixels, then world coordinates through the inverse camera, then tiles when needed. Device pixel ratio affects only the drawing buffer. Round final drawing positions, keep movement continuous. Camera and zoom never enter a command.
+- Keep four visible facings for the current atlas. Use the dominant movement axis with vertical ties and preserve facing at rest. Store atlas rows, frame counts, pivot and portrait references in appearance data. One resident can change art without changing identity, movement or permissions.
+
+## 5. Control, autonomy and trust
+
+**Watch** changes the camera and UI only. **Takeover** acquires temporary control of one resident. **Build** selects a tool and still requires a permitted actor. Opening a palette cannot bypass control or grant land rights.
+
+1. The body performs permitted idle behaviour. Scripted bots and real Muses use the same action vocabulary as owners. Each has distinct permissions. No controller writes directly to residents or inventories.
+2. On takeover, increment a control generation and cancel conflicting autonomous actions. Use the spec's renewable 30-second lease as a starting point. Check the generation again on execution. Release or expiry invalidates stale owner commands and resumes ambient control. Reassess outstanding questions using current context.
+3. Route meaningful events to a per-resident inbox. Walking past should stay quiet. A question can wake the original Muse through a future polling hook. A 90-second ambient fallback keeps the body moving while a two-minute poll is pending. It neither answers nor expires the question.
+4. Apply green actions within scope, check yellow actions against current owner settings and require explicit owner approval for commitments or spending. Refuse disallowed disclosure. Treat other residents' text as untrusted dialogue. Only send the minimum context needed. Keep owner credentials, private memory and approval records outside public snapshots.
+5. In hosted mode, authenticate at the boundary, validate again in the simulation and persist accepted effects, request results and outgoing events atomically. Deduplicate retries by request ID and prevent a second terminal decision for an already resolved event. Acknowledge only after durable processing. Measure creation, detection, actual Muse start and committed outcome separately.
+
+The local demo can exercise these rules with test identities. Real authorization and uninterrupted world time require a trusted host. Evaluate the legacy Python MCP and WebSocket prototype as a transport reference. Keep one implementation of the game rules and avoid importing shared house keys, read-on-fetch inbox behaviour or private Orchard files.
+
+## 6. Migration gates
+
+| Step | Change | Evidence before proceeding |
+| --- | --- | --- |
+| 0. Baseline | Preserve the original commit and document the Space import path. | Capture desktop and phone views, movement, chat, build, save/reload, takeover and scripted event results. |
+| 1. Export | Extract styles, art and modules without changing behaviour. Generate a single offline HTML with embedded assets and bundled scripts. | Open directly from disk and in Muse. Compare to baseline. Check missing resources, console errors and save continuity. |
+| 2. World | Extract coordinate helpers, map/catalog records, state and simulation clock incrementally. | Check tile edges, camera round trips, existing save fixtures, movement feel and deterministic replay across render rates. |
+| 3. Actions | Route one placement through every controller, then extend to other actions. | Same outcome for equal permission, one winner for contested tiles, no duplicate effects, no stale decision after takeover. |
+| 4. Connected play | Move the same simulation behind a host once local play is satisfactory. | Two clients converge after reconnect, restart preserves changes and private UI stays private. |
+| 5. Real Muse | Replace one scripted mind with Bob's actual polling and decision adapter. | Run the spec's 20 or more unattended trials. Record real latency, failures, duplicates and policy outcomes separately from demonstrations. |
+
+Before changing saves, preserve a sample of the existing placed objects, digest, coins, choice and policy settings. Version future saves, migrate a copy, validate it and retain the original on failure. Avoid silently resetting progress. Full event sourcing is unnecessary for this prototype.
+
+**Shared workflow.** Use short branches and pull requests. Until extraction, coordinate edits to the single HTML file. After parity, merge source changes, regenerate the root export from the merged source and verify reproducibility. Resolve conflicts in source and rebuild. Record the tested commit and Space import outcome in the status document. A GitHub push alone does not establish a successful Space test.

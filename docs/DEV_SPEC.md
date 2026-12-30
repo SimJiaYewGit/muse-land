@@ -1,5 +1,7 @@
 # Muse-Land — Development Specification v0.1
 
+This document describes the planned connected game. See [current status](STATUS.md) for tested behaviour and [architecture](ARCHITECTURE.md) for shared implementation conventions. Section 10 milestone numbers are independent of pixel build versions.
+
 Status: draft for Sim's review · 2026-12-30
 Scope of this document: the buildable design for a Sims / Animal Crossing-like
 world where people's **actual Muses** live as characters, interact with bounded
@@ -92,11 +94,11 @@ animation path.**
 
 ### 3.1 Body layer (server, always on, no LLM)
 
-Deterministic simulation ticking at 4 Hz (movement interpolation client-side):
+Target deterministic fixed steps with client interpolation. Trial 20 Hz movement and 4 Hz ambient decisions. The current local build advances on animation frames.
 
 - Wander between points of interest (POIs: plaza, bridge, beach, café, home)
   using simple steering + tile/zone collision; facing snapped to the nearest
-  of 8 directions; waddle-bob frames while translating.
+    of four visible directions for the current pixel atlas. Keep imported sprite formats behind the appearance adapter.
 - Idle behaviours: look at nearby characters, wave back when waved at, sit,
   emote on scripted triggers (rain → umbrella emote, etc.).
 - Reflex social layer: greet a character who enters greeting radius after a
@@ -133,7 +135,7 @@ with `decided_by: "owner"`.
 
 ## 4. World model (v0.1 minimum)
 
-- **Map:** one island, tile grid 64×64, tile = 1 world unit. Zones:
+- **Map:** preserve the current 30 × 20 grid with 32 logical units per tile. A 64 × 64 island is a possible future map size. Proposed zones:
   `plaza, beach, bridge, cafe, garden, homes_row, forest`. Each zone has
   POIs with `(x, y, facing, capacity)`.
 - **Time:** accelerated day cycle, 1 game day = 2 real hours (configurable),
@@ -147,7 +149,7 @@ with `decided_by: "owner"`.
 - **Currency:** "coins" exist as a ledger for gifts/trades in yellow/red
   tiers. No real money, no cash-out, ever. Starting balance 100.
 - **Rendering:** 2.5D sprites sorted by ground-anchor y. Sprite manifest per
-  character follows Bob's format: 8 directions, square RGBA, normalized
+  character describes available views (four in the pixel build, optional eight-direction imports), normalized
   ground anchor, character height in px. Characters without a full sprite
   set fall back to their front avatar + bob animation, facing-flipped
   horizontally for E/W only (mirroring caveat shown to owner at beam-in).
