@@ -16,6 +16,12 @@ Open [index.html](index.html) in a browser. No install is required. Alternativel
 | [Development spec](docs/DEV_SPEC.md) | Future host, real Muse decisions, takeover and safety |
 | [Improvement plan](docs/IMPROVEMENT_PLAN.md) | Gameplay and visual backlog |
 
+## Play as Bob
+
+Choose **Take over** to steer with the joystick, keyboard or taps. Bob stops his current route and the other residents keep playing. Tap a resident to inspect who is driving. While you play, **Reply to Bot** opens a waiting question in chat. A reply is text only. It never accepts coins or creates a commitment. Ordinary chat leaves the question open.
+
+Choose **Give Bob control**, Watch, Build or Asleep to hand back control. Bob also resumes after a minute without input or a 30-second gap in the game's heartbeat. A countdown appears during the final ten idle seconds. The digest summarizes chat activity, interactions and coin changes without copying your conversation. This is local simulation with one playable owner and no connection to a live Muse.
+
 ## Build and verify
 
 The root index.html is a generated standalone file. Play it without Python or internet access. To change it, edit the source, then run these commands from the repository root with Python 3.9+ (standard library only).
@@ -33,6 +39,7 @@ The second command verifies the checked-in bytes without modifying them. The bui
 | Geography, resident data and routines | src/simulation/map.js and world.js |
 | Scripted inbox, policy and digest outcomes | src/simulation/events.js |
 | Command queue, permissions and event history | src/simulation/actions.js |
+| Controller state, timeouts and handoff | src/simulation/control.js |
 | Object interactions and placement | src/simulation/interaction.js |
 | Simulation time, effects and render snapshots | src/simulation/tick.js |
 | Camera and coordinate conversion | src/camera.js |

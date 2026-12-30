@@ -8,7 +8,7 @@ const vm = require('node:vm');
 function island(islandSeed = 12345) {
   const world = vm.createContext({ islandSeed });
   vm.runInContext("Math.random = () => { throw Error('unexpected randomness') }; Date = undefined", world);
-  for (const name of ['map', 'world', 'events', 'interaction', 'movement', 'actions', 'tick']) {
+  for (const name of ['map', 'world', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
     const filename = path.resolve(__dirname, '../src/simulation', name + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf8'), world, { filename });
   }
@@ -214,7 +214,7 @@ test('queued work expires across takeover and release, even after returning to t
   assert.equal(old.result.reason,'stale');
   assert.equal(purchase.result.reason,'stale');
   assert.equal(w.coins,30);
-  assert.equal(w.bob.bubble.includes('obsolete'),false);
+  assert.doesNotMatch(w.bob.bubble||'',/obsolete/);
 });
 
 test('takeover cancels a pending scripted gift without blocking the next decision', () => {
@@ -264,4 +264,116 @@ test('a second decision ID cannot resolve an already handled gift', () => {
   assert.equal(w.coins,80);
   assert.equal(w.digestItems.length,1);
   assert.equal(w.recentEvents().filter(e=>e.type==='ScenarioResolved').length,1);
+});
+
+function waitForStage(w,stage){
+  for(let i=0;i<500 && w.pendingEvent?.stage!==stage;i++)w.advanceWorld(50,true);
+  assert.equal(w.pendingEvent?.stage,stage);
+}
+
+test('takeover releases a conversation, leaves peers autonomous and blocks other drivers',()=>{
+  const w=island();
+  w.startChat(w.bot,w.bob);
+  assert.equal(w.controllerView(w.bob).presence,'owner_present');
+  w.changeControl('takeover');
+  assert.equal(w.bot.chatWith,null);
+  assert.equal(w.bob.chatWith,null);
+  assert.equal(w.controllerView(w.bob).driver,'owner');
+  assert.equal(w.controllerView(w.bot).driver,'ambient');
+  for(const kind of ['ambient','scripted','muse']){
+    assert.equal(w.dispatchAction(w.bindController(w.bob,kind),'say',{text:'wrong speaker'}).reason,'controlled');
+  }
+  assert.ok(w.residentAction(w.bot,'say',{text:'Still here'}).ok);
+  w.changeControl('build');
+  assert.equal(w.controllerView(w.bob).driver,'ambient');
+  assert.ok(w.residentAction(w.bob,'move',{x:464,y:464}).ok);
+});
+
+test('lease expires before queued work runs, including during pause',()=>{
+  const w=island();
+  w.changeControl('takeover');
+  const owner=w.bindController(w.bob,'owner');
+  w.ownerAction('steer',{x:1,y:0,mag:0});
+  const ticket=w.enqueueAction(owner,'say',{text:'too late'});
+  w.paused=true;
+  w.advanceWorld(30000,true);
+  assert.equal(w.mode,'watch');
+  assert.equal(w.simTime,0);
+  w.paused=false;
+  w.advanceWorld(50);
+  assert.equal(ticket.result.reason,'stale');
+  assert.ok(w.takeEffects().some(e=>e.type==='handoff' && e.args[0].reason==='disconnected'));
+});
+
+test('heartbeats keep a session alive but only activity resets the idle timer',()=>{
+  const w=island();
+  w.changeControl('takeover');
+  for(let i=0;i<5;i++)w.advanceControlTime(10000,true);
+  assert.equal(w.controllerView(w.bob).remaining,10);
+  w.ownerAction('say',{text:'Good morning!'});
+  assert.equal(w.controllerView(w.bob).remaining,60);
+  for(let i=0;i<6;i++)w.advanceControlTime(10000,true);
+  assert.equal(w.mode,'watch');
+  const summary=w.takeEffects().find(e=>e.type==='handoff').args[0];
+  assert.equal(summary.reason,'idle');
+  assert.equal(summary.messages,1);
+  assert.ok(w.digestItems.every(item=>!item.text.includes('Good morning!')));
+});
+
+test('held question accepts one explicit owner reply, never a gift or automatic answer',()=>{
+  const w=island();
+  w.changeControl('takeover');
+  w.triggerEvent('gift');
+  waitForStage(w,'held');
+  const scenarioId=w.pendingEvent.id;
+  const src=w.bindController(w.bob,'owner');
+  w.ownerAction('say',{text:'Hello everyone'});
+  assert.equal(w.pendingEvent.stage,'held');
+  assert.equal(w.ownerAction('reply',{scenarioId:scenarioId+1,text:'Wrong thread'}).reason,'expired');
+  const result=w.dispatchAction(src,'reply',{scenarioId,text:'Thanks, no coins.'},'one');
+  assert.equal(result.event.type,'OwnerReplied');
+  assert.equal(w.dispatchAction(src,'reply',{scenarioId,text:'Thanks, no coins.'},'one'),result);
+  assert.equal(w.ownerAction('reply',{scenarioId,text:'Again'}).reason,'expired');
+  assert.equal(w.eventBusy,false);
+  w.changeControl('watch');
+  run(w,6,60);
+  assert.equal(w.coins,30);
+  assert.ok(!w.recentEvents().some(e=>e.type==='ScenarioResolved'));
+  assert.equal(w.takeEffects().filter(e=>e.type==='chat' && e.args[0]==='Bob · Sim').length,2);
+});
+
+test('release requeues a live question under current policy and invalidates old wake callbacks',()=>{
+  const w=island();
+  w.triggerEvent('gift');
+  waitForStage(w,'detected');
+  w.changeControl('takeover');
+  run(w,3,30);
+  assert.equal(w.pendingEvent.stage,'held');
+  assert.equal(w.mindAwake,false);
+  w.policy.gift=false;
+  w.changeControl('watch');
+  assert.equal(w.pendingEvent.stage,'inbox');
+  waitForStage(w,'deciding');
+  assert.equal(w.controllerView(w.bob).driver,'scripted');
+  assert.equal(w.residentAction(w.bob,'say',{text:'interrupt'}).reason,'busy');
+  run(w,5,30);
+  assert.equal(w.digestItems[0].tier,'r');
+  assert.equal(w.coins,30);
+  assert.equal(w.recentEvents().filter(e=>e.type==='ScenarioResolved').length,1);
+});
+
+test('expired questions become a digest note without an automatic reply',()=>{
+  const w=island();
+  w.changeControl('takeover');
+  w.triggerEvent('gift');
+  waitForStage(w,'held');
+  for(let i=0;i<30;i++){
+    w.noteOwnerInput();
+    w.advanceControlTime(10000,true);
+  }
+  assert.equal(w.eventBusy,false);
+  assert.match(w.digestItems[0].text,/expired/);
+  w.changeControl('watch');
+  run(w,5,30);
+  assert.equal(w.coins,30);
 });

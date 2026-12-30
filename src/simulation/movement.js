@@ -33,7 +33,8 @@ function updateAgent(a,dt,ambient){
  a.needs.energy=clamp(a.needs.energy-dt*0.16,0,100);
  a.needs.fun=clamp(a.needs.fun-dt*0.3,0,100);
  if(a.socialCd>0)a.socialCd-=dt;
- if(a.id==='bob'&&mode==='takeover'){updateBobTakeover(dt);return;}
+ if(isOwnerControlled(a)){updateBobTakeover(dt);return;}
+ if(driverFor(a)==='scripted'){a.moving=false;return;}
  if(a.eventLock){
    if(a.state==='event'){
      var done=moveAlongPath(a,dt,1.75);
@@ -99,7 +100,7 @@ function updateAgent(a,dt,ambient){
    moveAlongPath(a,dt,1.12);
    if(dist(a,tgt)<66){
      a.path=[];a.moving=false;
-     if(tgt.id==='bob'&&mode==='takeover'){
+     if(isOwnerControlled(tgt)){
        faceToward(a,bob.x,bob.y);say(a,GREETS[a.id]+' '+pick(LINES[a.id]),4);
        a.needs.social=clamp(a.needs.social+42,0,100);a.socialCd=30;
        a.state='idle';a.timer=3.5;a.stateLabel='Visiting Bob (Sim is driving)';

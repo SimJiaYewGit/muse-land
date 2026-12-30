@@ -64,7 +64,10 @@ var momo =makeAgent('momo','Momo',"Ambient island bot",238,478,{color:'#e89bb4',
 var pico =makeAgent('pico','Pico',"Ambient island bot",560,180,{color:'#3f9aa5',face:'🐦',social:63,speed:70,
   pers:'Collector of shiny things and sounds. Sings at bridges.'});
 var agents=[bob,bot,momo,pico];
-function say(a,text,dur){a.bubble=text;a.bubbleT=dur||3.4;emitEffect('chat',a.name,text,a.color);}
+function say(a,text,dur,by){
+ a.bubble=text;a.bubbleT=dur||3.4;
+ emitEffect('chat',by==='owner'?a.name+' · Sim':a.name,text,a.color);
+}
 function emote(a,e,dur){a.emote=e;a.emoteT=dur||2.2;}
 function faceToward(a,x,y){var dx=x-a.x,dy=y-a.y;if(Math.hypot(dx,dy)>2){a.dir=dirFromVec(dx,dy);a.face4=face4FromVec(dx,dy);}}
 function setPath(a,x,y){
@@ -101,7 +104,7 @@ function startChat(a,b){
 function endChat(a){
  var b=a.chatWith;
  [a,b].forEach(function(x){if(!x)return;x.chatWith=null;x.chatLines=[];
-   if(x!==bob||mode!=='takeover'){x.state='idle';x.timer=1.5+randomUnit()*3;x.stateLabel='Daydreaming';}});
+   if(!isOwnerControlled(x)){x.state='idle';x.timer=1.5+randomUnit()*3;x.stateLabel='Daydreaming';}});
 }
 
 /* ---------- Global state ---------- */

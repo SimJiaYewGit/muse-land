@@ -327,6 +327,8 @@ Policy document (per character, owner-signed on change):
 
 ## 7. Takeover mode (owner presence)
 
+**Local milestone F5.** See [controller handoff](ARCHITECTURE.md#local-controller-handoff) for the implemented single-session subset. The 30-second heartbeat timeout and 60-second inactivity limit are independent. The connected-world design below still requires a trusted host, cross-session arbitration, real Muse delivery and durable inboxes.
+
 Owners sometimes take over to view and interact. Semantics must be crisp, or
 autonomy and ownership will fight over the same body.
 

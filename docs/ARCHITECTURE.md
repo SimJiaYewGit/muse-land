@@ -93,7 +93,22 @@ F4 implements [actions.js](../src/simulation/actions.js) for one local world. Th
 | say, greet, emote | Validate text or symbol and attribute it to the bound resident. Greet is the local owner's proximity shortcut. |
 | decide | The scripted controller may resolve its current scenario once. Check policy at execution. Cancel on stale control, then free the inbox. |
 
-Autonomous path following, dialogue reactions and animation are still simulation internals. Settings, time shortcuts, save/reset and mode selection are local controls. F5 will extend controller handoff. Multiplayer leases, land ownership, placement costs and real Muse delivery remain proposals.
+Autonomous path following, dialogue reactions and animation are still simulation internals. Settings, time shortcuts, save/reset and mode selection are local controls. Multiplayer leases, land ownership, placement costs and real Muse delivery remain proposals.
+
+### Local controller handoff
+
+[control.js](../src/simulation/control.js) manages a single local owner session. Each resident's view exposes its current driver and presence. Sim can watch Bob without steering him. Bob uses ambient routines except while the scripted mind is deciding or the owner holds control. Bot, Momo and Pico keep their own routines. The F4 Muse source is still a test double.
+
+| Transition | Simulation outcome |
+| --- | --- |
+| Take over | Increase the control generation, detach both sides of any interrupted chat, stop the old route, reset steering and clear pending interactions. Block resident commands for the controlled actor. |
+| Continue | The visible browser supplies elapsed milliseconds and heartbeats. A heartbeat renews the 30-second lease. Accepted owner input, typing or sustained steering resets the independent 60-second idle timer. Check expiry before renewing. Pause freezes island ticks while the lease clock continues. |
+| Hide or leave | Clear held movement on hide. On return, account for the hidden interval without advancing the world. Page exit releases control. No simulation runs in a closed browser. |
+| Hand back | Invalidate queued owner work, clear inputs and return to idle at the same position. Emit a local handoff summary. Save an activity digest entry for sessions with chat or interactions. No lease or raw chat history is stored in the save. |
+
+**Waiting questions.** The demo supports one pending scenario. New questions and questions waiting for detection are held during takeover. An owner can submit a `reply` with the matching scenario ID and up to 90 characters. The command produces one `OwnerReplied` event. Ordinary `say` never resolves the scenario. Both use owner attribution. While a question waits, the scripted controller cannot act.
+
+On release, return a fresh, unanswered question to the inbox with a new binding and recheck policy at execution. A decision already underway at takeover is cancelled if the owner leaves it unanswered. An expired held question becomes a digest note after five minutes of elapsed time. A resolved scenario cannot be credited twice. The browser keeps pending questions in memory only.
 
 Use game time for routines, simulation ticks for movement and trusted elapsed or UTC time for real leases and inbox deadlines. Inject time and seeded randomness for repeatable tests. Pause local play when suspended and discard excess catch-up time. In hosted play the server continues and a returning browser requests a fresh snapshot. Never infer unattended progress from a closed local tab.
 

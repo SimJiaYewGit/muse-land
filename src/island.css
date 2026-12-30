@@ -113,6 +113,17 @@
     box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 0 0 10px rgba(255,248,231,.10);
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   .joystick.show{display:block}
+  .owner-dock{position:absolute;z-index:34;right:14px;bottom:calc(var(--tabbar-h) + 20px +
+    max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(184px,calc(100vw - 160px));
+    background:var(--panel);color:var(--ink);padding:8px;border:2px solid var(--wood);
+    border-radius:15px;box-shadow:var(--shadow);text-align:center;font-size:.86rem}
+  .owner-dock strong{font-weight:900}
+  .owner-dock button{width:100%;margin-top:6px;border-radius:9px;font-weight:900;
+    background:var(--leaf);border:0;color:white;font-size:.85rem}
+  #replyHeld{background:var(--gold);color:#3d2c1e}
+  .reply-note{border-left:4px solid var(--gold);padding:5px 9px;margin-bottom:8px;
+    background:var(--chip);color:var(--ink);border-radius:6px;font-size:.85rem}
+  .reply-note button{float:right;background:transparent;color:inherit;border:0;font-size:1.2rem}
   .joystick::before,.joystick::after{content:"";position:absolute;background:rgba(255,248,231,.35);border-radius:99px}
   .joystick::before{left:50%;top:12px;bottom:12px;width:3px;transform:translateX(-50%)}
   .joystick::after{top:50%;left:12px;right:12px;height:3px;transform:translateY(-50%)}
@@ -133,8 +144,9 @@
   /* Chat popup (top-right, game style) */
   .chatpop{position:absolute;top:calc(66px + env(safe-area-inset-top,0px));right:12px;z-index:46;
     width:min(364px,calc(100vw - 24px));display:none;flex-direction:column;
-    background:color-mix(in srgb,var(--panel) 97%,transparent);border:3px solid var(--wood);
-    border-radius:16px;box-shadow:0 14px 36px rgba(20,40,25,.4);overflow:hidden}
+    max-height:calc(100dvh - 78px - env(safe-area-inset-top,0px));overflow-y:auto;
+    background:var(--panel);border:3px solid var(--wood);
+    border-radius:16px;box-shadow:0 14px 36px rgba(20,40,25,.4);overflow-x:hidden}
   .chatpop.show{display:flex;animation:chatIn .22s cubic-bezier(.32,.9,.35,1)}
   @keyframes chatIn{from{transform:translateY(-10px) scale(.97);opacity:0}to{transform:none;opacity:1}}
   .chathead{display:flex;align-items:center;justify-content:space-between;gap:10px;

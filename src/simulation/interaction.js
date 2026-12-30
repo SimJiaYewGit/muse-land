@@ -80,13 +80,13 @@ function applyBuild(actor,owner,action,args){
 }
 function reactToBuild(x,y){
  var near=null,nd=1e9;
- agents.forEach(function(a){if(a.eventLock)return;var d=Math.hypot(a.x-x,a.y-y);if(d<nd){nd=d;near=a;}});
+ agents.forEach(function(a){if(a.eventLock||driverFor(a)!=='ambient')return;var d=Math.hypot(a.x-x,a.y-y);if(d<nd){nd=d;near=a;}});
  if(near&&nd<340){faceToward(near,x,y);emote(near,'✨',2.4);
    say(near,pick(['Ooh! The island grows! ✨','New thing! I love new things.','That spot is perfect for that.','Beep of approval!']),3.2);}
 }
 function autonomousBuild(){
  var builders=agents.filter(function(a){return (a.id==='bob'||a.id==='bot')&&!a.eventLock&&
-   a.state!=='chat'&&!(a.id==='bob'&&mode==='takeover');});
+   a.state!=='chat'&&driverFor(a)==='ambient';});
  if(!builders.length||placedObjects.length>=120)return;
  var a=pick(builders),type=randomUnit()<0.68?'flower':'gift';
  for(var i=0;i<24;i++){
@@ -109,7 +109,7 @@ function greetNearest(){
  emitEffect('log','💬','Sim (as Bob) talked to '+o.name+'.');
 }
 function speakAsOwner(text){
- say(bob,text,4);
+ say(bob,text,4,'owner');
  emitEffect('log','💬','Sim (as Bob): “'+text.replace(/</g,'&lt;')+'”');
  var n=nearestOther(bob);
  if(n.d<170&&!n.agent.eventLock&&n.agent.state!=='chat'){

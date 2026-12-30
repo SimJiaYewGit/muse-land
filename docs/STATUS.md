@@ -1,12 +1,20 @@
 # Muse-Land implementation status
 
+## F5 · Local controller handoff
+
+Based on merged F4 commit `50ed76b`. Sim can take over Bob, answer a waiting visitor explicitly, then return control. The inspector identifies the active driver. The game checks inactivity and heartbeat expiry, clears old steering and routes, and records activity counts for the digest. See the [handoff rules](ARCHITECTURE.md#local-controller-handoff) for pending, interrupted and expired decisions.
+
+**Local evidence.** Twenty-one headless tests passed. They cover existing action rules plus chat interruption, peer independence, blocked controller actions, lease expiry during pause, idle timeout, explicit replies, rechecking policy after release and expired questions. Offline Chrome checks used 390 × 844 and 1440 × 900. The portrait test triggered a gift during takeover, replied as Sim without accepting the coins, and returned to Watch. The desktop test covered prior gameplay checks, simulated heartbeat loss and release on sleep.
+
+**Scope.** One browser world and one owner session for Bob. Other players' accounts, simultaneous tabs sharing authority, persistent pending questions, an actual Muse connection and a phone or Space test are unverified. The local browser handles expiry on the next update after suspension.
+
 ## F4 · Shared actions and events
 
 Based on merged F3 commit `55df549`. Owner input, ambient choices and scripted resolutions now use the [local action contract](ARCHITECTURE.md#local-action-contract). The standalone export retains the existing save format. Build rejects occupied tiles including walkable flowers. Erasing requires Build mode. A pending purchase or scripted reply cannot outlive a change of control.
 
 **Local evidence.** Fifteen [headless tests](../tests/simulation.test.cjs) cover the F3 baseline and F4 rules. They include a four-source placement comparison, simultaneous claims, retries, incorrect controller fields, stale work, shop charges, delayed arrivals and duplicate gift decisions. Offline Chrome passed Watch at 390 × 844 and 1440 × 900. Desktop checks exercised takeover, movement, chat attribution, rejected duplicates, mode-restricted erase, save/reload, zoom, pause and one scripted picnic resolution.
 
-**Scope.** The Muse source is a test stand-in. No MCP call, remote authentication, persistent receipts, new Space import or phone performance test was performed. See the [architecture](ARCHITECTURE.md) for the local retry window and remaining controller work.
+**Playtest.** Sim reported F4 worked and approved proceeding. PR #4 merged at `50ed76b`. The Muse source remains a test stand-in with in-memory receipts.
 
 ## F3 · Simulation and presentation
 
@@ -48,6 +56,6 @@ Code also contains object interactions, autonomous decoration, zoom, camera foll
 ## Next checks and milestones
 
 - **Muse Space check pending.** Record the source commit, import method, device, viewport, touch controls, chat, build, save/reopen and scripted digest outcome on a real phone. Portrait emulation covers layout only. Confirm the offline asset restrictions before changing export behaviour.
-- **F5–F6** cover controller switching and regression checks. Hosting and actual Muse trials come later.
+- **F6** covers regression and performance checks. Hosting and actual Muse trials come later.
 
 Keep the F1 evidence tied to its original commit. Add subsequent test results with the tested revision, environment, observed outcome and unresolved issues. See [architecture](ARCHITECTURE.md) for the design and [backlog](IMPROVEMENT_PLAN.md) for gameplay work.

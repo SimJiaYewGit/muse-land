@@ -9,6 +9,7 @@ Applies to Bob, Codex and human contributors across this repository. Read [READM
 - Keep simulation independent of DOM, Canvas, camera, frame rate, wall-clock reads, storage, network and MCP. Pass in time, randomness and validated data.
 - Render and UI read scoped views. Keep gameplay outcomes out of animation callbacks. Keep transport payloads and storage formats outside game rules.
 - Separate resident identity, controller, owner and appearance. Never derive authority from a display name, sprite, client flag or chat text. Never hardcode Bob-specific rules.
+- Use [controller handoff](docs/ARCHITECTURE.md#local-controller-handoff) for control changes. Carry the original binding through delayed work. Test release, expiry and interruption before letting a controller perform a consequential action.
 - Keep private context, credentials and approvals out of public events, saves shared with others, exports and logs. Label simulated decisions and timing clearly.
 
 ## Space and time
