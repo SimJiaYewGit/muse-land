@@ -1,12 +1,20 @@
 # Muse-Land implementation status
 
-## F2 · Standalone export candidate
+## F3 · Simulation and presentation
+
+Based on merged F2 commit `ce4b59a`. The island can run without browser globals using a supplied seed and elapsed time. Movement advances at 20 Hz, selected background choices run at 4 Hz and Canvas draws interpolated positions. Browser code handles the camera, UI, input, storage and effects. Policy values live in simulation state. A conversation interrupted by a scripted approach now releases both speakers so its delayed ending cannot lock the inbox.
+
+**Verified locally.** Six [headless tests](../tests/simulation.test.cjs) passed, including identical outcomes and effects over a seeded minute at 30, 60 and 144 frames per second. The isolated offline Chrome export passed Watch at 390 × 844 and 1440 × 900. Desktop checks covered movement, chat, placement, reload of F2-format data including policies and coins, pointer-centred zoom, pause and the picnic digest. Both layouts were visually reviewed. No external requests or script errors were observed.
+
+**Limits.** One world per script context. Controls still update some state directly. The next phase will route actions through a common command boundary. Random state and the full running world are not persisted. No real Muse wake-up, shared server or phone performance measurements yet.
+
+## F2 · Standalone export
 
 Based on merged F1 commit `9fc0905`. The [builder](../tools/build.py) assembles the HTML template, styles, ordered JavaScript fragments, two atlases, two portraits and three fonts with notices. The export grew from 3,294,770 to 4,745,897 bytes to remove the Google Fonts network dependency. The entire body including game scripts, save key and embedded PNGs matches the original bytes in Git. The original stylesheet is preserved after the embedded font declarations.
 
 **Local verification.** The standalone copy passed [Chrome smoke checks](../tools/smoke.cjs) with the tab offline at 390 × 844 and 1440 × 900. Both atlases loaded, all three fonts loaded, four residents appeared in simulation and the two layouts were visually reviewed. Desktop checks covered movement, chat, blocked and successful placement, a reload with a saved flower and the scripted picnic digest. No external requests or script errors were observed. The portrait camera still crops wandering characters near the edges.
 
-**Remaining export gate.** Verify the candidate on a real phone in Muse Space, including import size, font rendering, touch behaviour and save continuity across replacing a build. Do not infer Space compatibility from Chrome. No hosting, real polling or simulation refactor was added.
+**Playtest.** Sim reported that F2 worked and approved proceeding. PR #2 merged at `ce4b59a`. Specific device, Space import method and save continuity across build replacement were not recorded.
 
 ## F1 reference
 
@@ -32,7 +40,6 @@ Code also contains object interactions, autonomous decoration, zoom, camera foll
 ## Next checks and milestones
 
 - **Muse Space check pending.** Record the source commit, import method, device, viewport, touch controls, chat, build, save/reopen and scripted digest outcome on a real phone. Portrait emulation covers layout only. Confirm the offline asset restrictions before changing export behaviour.
-- **F2** has passed local export checks. The original commit remains available for comparison during Space validation.
-- **F3–F6** cover simulation and presentation separation, unified actions and events, controller switching and regression checks. Hosting and actual Muse trials come later.
+- **F4–F6** cover unified actions and events, controller switching and regression checks. Hosting and actual Muse trials come later.
 
 Keep the F1 evidence tied to its original commit. Add subsequent test results with the tested revision, environment, observed outcome and unresolved issues. See [architecture](ARCHITECTURE.md) for the design and [backlog](IMPROVEMENT_PLAN.md) for gameplay work.

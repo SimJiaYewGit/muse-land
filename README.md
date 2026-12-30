@@ -30,18 +30,21 @@ The second command verifies the checked-in bytes without modifying them. The bui
 | Edit | Source |
 | --- | --- |
 | Layout and styling | src/page.html and src/island.css |
-| Map, residents, state and camera | src/world.js |
-| Events, saves, demo decisions and digest | src/events.js |
-| Actions and building | src/interaction.js |
+| Geography, resident data and routines | src/simulation/map.js and world.js |
+| Scripted inbox, policy and digest outcomes | src/simulation/events.js |
+| Actions and building | src/simulation/interaction.js |
+| Simulation time, effects and render snapshots | src/simulation/tick.js |
+| Camera and coordinate conversion | src/camera.js |
+| Browser persistence, chat and digest display | src/storage.js and src/ui.js |
 | Canvas and animation | src/drawing.js |
-| Resident updates | src/movement.js |
+| Resident updates | src/simulation/movement.js |
 | Input, takeover and inspector | src/controls.js |
-| Startup and frame loop | src/loop.js |
+| Session seed, startup and frame driver | src/bootstrap.js and src/loop.js |
 | Tabs, overlays and drawer | src/shell.js |
 | Atlases and portraits | assets/sprites/ |
 | Embedded typefaces | [Font sources and notices](assets/fonts/README.md) |
 
-The game fragments still share global variables. [tools/build.py](tools/build.py) sets the order, embeds resources and keeps the shell in its own script. Preserve that order until the simulation is separated.
+The browser still assembles classic scripts in [build order](tools/build.py). The simulation can also run alone with a supplied seed and elapsed time. Run `node --test tests/simulation.test.cjs` with Node 18+ for headless replay, collision, placement, policy, interruption and timing checks.
 
 For an optional browser check, use Node 18+ and a local Chrome or Chromium executable. Run `node tools/smoke.cjs "/path/to/chrome"`. The test copies only the export to a temporary directory, disables network access for that tab, uses a separate profile and prints the location of two screenshots. It exercises the [baseline](docs/STATUS.md) using the current game globals. Keep the test aligned when changing those interfaces.
 

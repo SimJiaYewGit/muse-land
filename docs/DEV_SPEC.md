@@ -94,7 +94,7 @@ animation path.**
 
 ### 3.1 Body layer (server, always on, no LLM)
 
-Target deterministic fixed steps with client interpolation. Trial 20 Hz movement and 4 Hz ambient decisions. The current local build advances on animation frames.
+The F3 local prototype runs movement at 20 Hz and selected ambient decisions at 4 Hz, with interpolated positions for display. Future hosted play needs its own authoritative clock.
 
 - Wander between points of interest (POIs: plaza, bridge, beach, café, home)
   using simple steering + tile/zone collision; facing snapped to the nearest

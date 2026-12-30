@@ -1,4 +1,3 @@
-
 /* ---------- Simulation update ---------- */
 function moveAlongPath(a,dt,speedMul){
  if(!a.path.length){a.moving=false;return true;}
@@ -26,7 +25,7 @@ function nearestOther(a){
  agents.forEach(function(o){if(o!==a){var d=dist(a,o);if(d<bd){bd=d;best=o;}}});
  return{agent:best,d:bd};
 }
-function updateAgent(a,dt){
+function updateAgent(a,dt,ambient){
  if(a.bubbleT>0){a.bubbleT-=dt;if(a.bubbleT<=0)a.bubble=null;}
  if(a.emoteT>0)a.emoteT-=dt;
  if(a.waveT>0)a.waveT-=dt;
@@ -58,9 +57,10 @@ function updateAgent(a,dt){
  switch(a.state){
   case 'idle':
    a.moving=false;a.timer-=dt;
+   if(!ambient)break;
    if(a.needs.social<42&&a.socialCd<=0){
      var n=nearestOther(a);
-     if(n.agent&&!(n.agent.id==='bob'&&mode==='takeover'&&false)){
+     if(n.agent){
        a.state='seek';a.seekTarget=n.agent;a.seekTimer=0;
        a.stateLabel='Feeling social — seeking '+n.agent.name;
        break;
@@ -70,7 +70,7 @@ function updateAgent(a,dt){
    break;
   case 'walk':
    if(moveAlongPath(a,dt,1)){
-     a.state='activity';a.timer=4+Math.random()*6;
+     a.state='activity';a.timer=4+randomUnit()*6;
      if(a.targetPlace&&a.targetPlace.interact){
        performInteract(a,interactableById(a.targetPlace.interact),false);
      }else if(a.targetPlace){a.stateLabel=a.targetPlace.act;emote(a,a.targetPlace.emote,2.6);
@@ -84,9 +84,9 @@ function updateAgent(a,dt){
    a.moving=false;a.timer-=dt;
    a.needs.fun=clamp(a.needs.fun+dt*1.6,0,100);
    a.needs.energy=clamp(a.needs.energy+dt*0.7,0,100);
-   if(Math.random()<dt*0.05)emote(a,pick(['♪','✦','♥','~']),2);
+   if(ambient&&randomUnit()<AMBIENT_DT*0.05)emote(a,pick(['♪','✦','♥','~']),2);
    if(a.needs.social<38&&a.socialCd<=0){a.timer=0;}
-   if(a.timer<=0){a.state='idle';a.timer=0.6+Math.random()*1.6;a.stateLabel='Daydreaming';}
+   if(a.timer<=0){a.state='idle';a.timer=0.6+randomUnit()*1.6;a.stateLabel='Daydreaming';}
    break;
   case 'seek':{
    var tgt=a.seekTarget;
@@ -103,7 +103,7 @@ function updateAgent(a,dt){
        faceToward(a,bob.x,bob.y);say(a,GREETS[a.id]+' '+pick(LINES[a.id]),4);
        a.needs.social=clamp(a.needs.social+42,0,100);a.socialCd=30;
        a.state='idle';a.timer=3.5;a.stateLabel='Visiting Bob (Sim is driving)';
-       logSimple('💬',a.name+' came to chat with Bob while Sim is in control.');
+       emitEffect('log','💬',a.name+' came to chat with Bob while Sim is in control.');
      }else if(tgt.state!=='chat'&&!tgt.eventLock){startChat(a,tgt);}
      else{a.state='idle';a.timer=2.5;a.stateLabel='Waiting for '+tgt.name;}
    }
@@ -116,16 +116,21 @@ function updateAgent(a,dt){
        var line=a.chatLines.shift();
        say(line.who,line.text,3.1);
        faceToward(line.who,(line.who===a?a.chatWith:a).x,(line.who===a?a.chatWith:a).y);
-       if(Math.random()<0.4)emote(line.who,pick(['♥','♪','✦']),1.8);
+       if(randomUnit()<0.4)emote(line.who,pick(['♥','♪','✦']),1.8);
        a.chatTimer=3.2;
-       if(!a.chatLines.length)schedule(3.4,function(){if(a.state==='chat')endChat(a);});
+       if(!a.chatLines.length){
+         const conversation=a.chatLines;
+         schedule(3.4,function(){
+           if(a.state==='chat'&&a.chatLines===conversation)endChat(a);
+         });
+       }
      }
    }
    break;}
   default:a.state='idle';a.timer=1;
  }
  // spontaneous greeting when passing close
- if(a.state==='walk'&&Math.random()<dt*0.25){
+ if(ambient&&a.state==='walk'&&randomUnit()<AMBIENT_DT*0.25){
    var near=nearestOther(a);
    if(near.d<58&&near.agent.state!=='chat'&&!near.agent.eventLock&&a.socialCd<=0){
      a.waveT=1.4;emote(a,'👋',1.8);a.socialCd=20;

@@ -12,7 +12,11 @@ ASSETS = ROOT / "assets"
 OUTPUT = ROOT / "index.html"
 
 # These fragments still share one classic script scope. Preserve evaluation order.
-GAME = ("world", "events", "interaction", "drawing", "movement", "controls", "loop")
+GAME = (
+    "bootstrap", "simulation/map", "simulation/world", "simulation/events",
+    "simulation/interaction", "simulation/movement", "simulation/tick",
+    "camera", "storage", "ui", "drawing", "controls", "loop",
+)
 SPRITES = ("bob", "bot", "bob-portrait", "bot-portrait")
 FONTS = (
     ("Nunito", "400 900", "nunito/Nunito[wght].ttf"),

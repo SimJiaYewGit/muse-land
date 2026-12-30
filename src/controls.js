@@ -1,3 +1,5 @@
+var objectFlash=null;   // {obj,until} highlight ring when an object is clicked
+var hoverPos=null;
 
 /* ---------- Controls ---------- */
 function setMode(m){
@@ -55,7 +57,7 @@ $('saveBtn').addEventListener('click',function(){saveState();
 $('resetBtn').addEventListener('click',function(){
  try{localStorage.removeItem(SAVE_KEY);}catch(e){}
  placedObjects=[];digestItems=[];coins=30;day2Choice=null;
- $('polGift').checked=true;$('polAvail').checked=false;
+ policy.gift=true;policy.availability=false;syncPolicyControls();
  document.querySelectorAll('[data-choice]').forEach(function(b){b.style.borderColor='';});
  $('choiceNote').textContent='Tap one — Bob will note it for tomorrow’s batch.';
  renderDigest();refreshStatus();
@@ -81,7 +83,7 @@ function setAsleep(v,silent){
    else{
      logSimple('☀️','Sim woke up.'+(digestItems.length?' The morning digest has '+digestItems.length+' item(s) waiting.':' Nothing queued overnight.'));
      if(digestItems.length){$('digestCard').classList.add('flash');
-       schedule(2.4,function(){$('digestCard').classList.remove('flash');});}
+       setTimeout(function(){$('digestCard').classList.remove('flash');},2400);}
    }
  }
  refreshStatus();
@@ -97,8 +99,10 @@ $('pauseBtn').addEventListener('click',function(){
 $('dayBtn').addEventListener('click',function(){clockMin=10*60;logSimple('☀️','Island clock set to morning.');});
 $('nightBtn').addEventListener('click',function(){clockMin=21*60+30;logSimple('🌙','Island clock set to night — lamps on, Bot’s antenna glowing.');});
 $('polGift').addEventListener('change',function(){
+ policy.gift=this.checked;
  logSimple('🛡️','Policy updated: accept small gifts '+(this.checked?'<b>ON</b>':'<b>OFF</b>')+'.');saveState();});
 $('polAvail').addEventListener('change',function(){
+ policy.availability=this.checked;
  logSimple('🛡️','Policy updated: share Sim’s availability '+(this.checked?'<b>ON</b>':'<b>OFF</b>')+'.');saveState();});
 
 var KEYMAP={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
@@ -251,31 +255,15 @@ canvas.addEventListener('contextmenu',function(e){
 function talkNearest(){
  var obj=nearestInteractable(bob.x,bob.y,118);
  if(obj){objectFlash={obj:obj,until:simTime+2.6};performInteract(bob,obj,true);return;}
- var n=nearestOther(bob);
- if(n.d>150){say(bob,'Nobody close enough to chat… waddle closer!',2.6);return;}
- var o=n.agent;
- faceToward(bob,o.x,o.y);faceToward(o,bob.x,bob.y);
- say(bob,'Hi '+o.name+'! 🐯',2.8);
- if(!o.eventLock&&o.state!=='chat'){
-   o.state='idle';o.timer=4;o.stateLabel='Chatting with Bob (Sim)';
-   schedule(1.5,function(){say(o,GREETS[o.id]+' '+pick(LINES[o.id]),3.6);
-     o.needs.social=clamp(o.needs.social+30,0,100);});
- }
- logSimple('💬','Sim (as Bob) talked to '+o.name+'.');
+ greetNearest();
 }
 $('sayForm').addEventListener('submit',function(e){
  e.preventDefault();
  var text=$('sayInput').value.trim();
  if(!text||mode!=='takeover')return;
  $('sayInput').value='';
- say(bob,text,4);
- logSimple('💬','Sim (as Bob): “'+text.replace(/</g,'&lt;')+'”');
- var n=nearestOther(bob);
- if(n.d<170&&!n.agent.eventLock&&n.agent.state!=='chat'){
-   var o=n.agent;faceToward(o,bob.x,bob.y);
-   schedule(1.6,function(){say(o,pick(REPLIES),3.2);
-     o.needs.social=clamp(o.needs.social+24,0,100);});
- }
+ speakAsOwner(text);
+ flushEffects();
  $('sayInput').focus();
 });
 

@@ -92,13 +92,22 @@ async function test() {
   assert.equal(await evaluate('canvasTap(304,400); placedObjects.length'), 0);
   assert.equal(await evaluate('canvasTap(464,464); saveBtn.click(); placedObjects.length'), 1);
   const time = await evaluate('performance.timeOrigin');
+  // Finish the outgoing session before installing an F2-format save for the next one.
+  await evaluate("pauseBtn.click(); flushEffects(); const saved=JSON.parse(localStorage.getItem(SAVE_KEY)); saved.polGift=false; saved.polAvail=true; saved.coins=73; localStorage.setItem(SAVE_KEY,JSON.stringify(saved))");
   await send('Page.reload');
   await until("performance.timeOrigin !== " + time + " && typeof mode === 'string' && mode === 'watch'");
   assert.deepEqual(await evaluate('placedObjects.map(o => [o.type,o.x,o.y])'), [['flower', 464, 464]]);
+  assert.deepEqual(await evaluate('[policy.gift,policy.availability,polGift.checked,polAvail.checked,coins]'), [false,true,false,true,73]);
+  assert.ok(await evaluate("const rect=canvas.getBoundingClientRect(); const target=screenToWorld(rect.left+135,rect.top+220); zoomAt(1.1,rect.left+135,rect.top+220); dist(target,screenToWorld(rect.left+135,rect.top+220))<1e-6"));
+  await evaluate("pauseBtn.click()");
+  const pausedTime = await evaluate('simTime');
+  await wait(300);
+  assert.equal(await evaluate('simTime'), pausedTime);
+  await evaluate("pauseBtn.click()");
   await evaluate("document.querySelector('[data-ev=picnic]').click()");
   await until("!pendingEvent && digestItems.some(d => d.text.includes('picnic'))");
   assert.deepEqual(failures, []);
-  console.log('Movement, chat, placement, reload and picnic passed. No external requests or script errors.');
+  console.log('Movement, chat, placement, reload, policy, zoom, pause and picnic passed. No external requests or script errors.');
 }
 
 // A browser that exits before reporting results must never produce a passing check.
