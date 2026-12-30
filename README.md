@@ -32,7 +32,8 @@ The second command verifies the checked-in bytes without modifying them. The bui
 | Layout and styling | src/page.html and src/island.css |
 | Geography, resident data and routines | src/simulation/map.js and world.js |
 | Scripted inbox, policy and digest outcomes | src/simulation/events.js |
-| Actions and building | src/simulation/interaction.js |
+| Command queue, permissions and event history | src/simulation/actions.js |
+| Object interactions and placement | src/simulation/interaction.js |
 | Simulation time, effects and render snapshots | src/simulation/tick.js |
 | Camera and coordinate conversion | src/camera.js |
 | Browser persistence, chat and digest display | src/storage.js and src/ui.js |
@@ -44,7 +45,9 @@ The second command verifies the checked-in bytes without modifying them. The bui
 | Atlases and portraits | assets/sprites/ |
 | Embedded typefaces | [Font sources and notices](assets/fonts/README.md) |
 
-The browser still assembles classic scripts in [build order](tools/build.py). The simulation can also run alone with a supplied seed and elapsed time. Run `node --test tests/simulation.test.cjs` with Node 18+ for headless replay, collision, placement, policy, interruption and timing checks.
+The browser still assembles classic scripts in [build order](tools/build.py). The simulation can also run alone with a supplied seed and elapsed time. Run `node --test tests/simulation.test.cjs` with Node 18+ for headless replay, placement races, permissions, retries, takeover and timing checks.
+
+Use Build to place or erase. Only one new object can occupy a tile, even if the first is a flower. In Takeover, moving away or releasing control cancels pending owner interactions. See the [local action contract](docs/ARCHITECTURE.md#local-action-contract) before adding a new controller or action.
 
 For an optional browser check, use Node 18+ and a local Chrome or Chromium executable. Run `node tools/smoke.cjs "/path/to/chrome"`. The test copies only the export to a temporary directory, disables network access for that tab, uses a separate profile and prints the location of two screenshots. It exercises the [baseline](docs/STATUS.md) using the current game globals. Keep the test aligned when changing those interfaces.
 

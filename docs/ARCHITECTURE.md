@@ -73,7 +73,27 @@ Use a single simulation writer per world. At each step, expire leases, process c
 
 **F3 local implementation.** The host supplies an island seed and elapsed milliseconds. The simulation consumes 50 ms steps. Idle choices, spontaneous greetings and autonomous build checks run every fifth step. The renderer uses a detached view that interpolates the last two positions, skipping jumps of a tile or more. Hidden tabs discard elapsed time and active stalls advance at most five steps per frame. Compare input latency, frame time and battery use on phone before settling on these rates.
 
-The browser consumes ordered effects from `takeEffects()` for chat, scenario stages, status, digest and saves. This queue is transient and some entries still include formatted demo messages. Keep it local. F4 will introduce the validated action path and structured outcomes. The current classic scripts share one world per JavaScript context, with in-memory scheduled callbacks. Full snapshots and durable delivery remain future work.
+The browser consumes ordered effects from `takeEffects()` for chat, scenario stages, status, digest and saves. This queue is transient and some entries still include formatted demo messages. Keep it local. The current classic scripts share one world per JavaScript context, with in-memory scheduled callbacks. Full snapshots and durable delivery remain future work.
+
+### Local action contract
+
+F4 implements [actions.js](../src/simulation/actions.js) for one local world. The caller binds a known resident and a controller kind separately from the action. The owner controls Bob in this demo. Ambient routines, scripted scenarios and a local Muse test source exercise resident permissions. These bindings are references inside the game. A future host must provide real identity, access control and persistent processing.
+
+1. Capture a binding when work begins. Submit `enqueueAction(source, action, args, requestId)` to get a handle. Read its result after processing. The next fixed step processes the queue. Local `dispatchAction` also drains it immediately in submission order so controls remain responsive between frames.
+2. Recheck the current mode, control generation, actor availability and arguments at execution. A takeover or release invalidates prior work for Bob. Switching tools between Watch and Build invalidates owner inputs while allowing background resident decisions to continue.
+3. An accepted action returns an immutable version 1 event with sequence, tick, request ID, actor, controller, generation, coin change and outcome. Rejected actions return a reason. The UI can display a warning. Only accepted outcomes produce world events. Placement and removal events drive the build log and saving.
+4. A retry with the same controller kind, actor ID, request ID and payload returns the existing result. A changed payload conflicts. The world holds the latest 1,024 receipts and 256 events in memory. Reload clears both. Do not use these limits as durable delivery guarantees. Chat text stays out of event history.
+
+| Action | Local rules and outcome |
+| --- | --- |
+| place | Integer column and row. Build allows all five tools. Residents may place flowers or gifts within 128 world units. Check terrain, plaza clearance, occupancy and the 120-object cap. First valid request wins. Existing saves are preserved. |
+| erase | Owner in Build only. Resolve the selected object ID so a retry cannot remove a replacement. |
+| move, steer | Valid walkable world destinations start movement. Takeover also accepts keyboard and joystick steering. A movement event indicates a path was started. Arrival and interaction are separate. |
+| interact | Resolve the target ID and check reach again on arrival. Only the owner can buy at the shop. Resident browsing is free. |
+| say, greet, emote | Validate text or symbol and attribute it to the bound resident. Greet is the local owner's proximity shortcut. |
+| decide | The scripted controller may resolve its current scenario once. Check policy at execution. Cancel on stale control, then free the inbox. |
+
+Autonomous path following, dialogue reactions and animation are still simulation internals. Settings, time shortcuts, save/reset and mode selection are local controls. F5 will extend controller handoff. Multiplayer leases, land ownership, placement costs and real Muse delivery remain proposals.
 
 Use game time for routines, simulation ticks for movement and trusted elapsed or UTC time for real leases and inbox deadlines. Inject time and seeded randomness for repeatable tests. Pause local play when suspended and discard excess catch-up time. In hosted play the server continues and a returning browser requests a fresh snapshot. Never infer unattended progress from a closed local tab.
 

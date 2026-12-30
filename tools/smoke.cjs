@@ -91,6 +91,10 @@ async function test() {
   assert.equal(await evaluate("chatClose.click(); modeWatch.click(); modeBuild.click(); mode"), 'build');
   assert.equal(await evaluate('canvasTap(304,400); placedObjects.length'), 0);
   assert.equal(await evaluate('canvasTap(464,464); saveBtn.click(); placedObjects.length'), 1);
+  assert.equal(await evaluate('canvasTap(464,464); flushEffects(); placedObjects.length'), 1);
+  assert.equal(await evaluate("recentEvents().filter(e=>e.type==='ObjectPlaced').length"), 1);
+  assert.ok(await evaluate("logList.textContent.includes('already occupied')"));
+  assert.ok(await evaluate("recentEvents().some(e=>e.type==='ResidentSpoke' && e.controller==='owner')"));
   const time = await evaluate('performance.timeOrigin');
   // Finish the outgoing session before installing an F2-format save for the next one.
   await evaluate("pauseBtn.click(); flushEffects(); const saved=JSON.parse(localStorage.getItem(SAVE_KEY)); saved.polGift=false; saved.polAvail=true; saved.coins=73; localStorage.setItem(SAVE_KEY,JSON.stringify(saved))");
@@ -98,6 +102,8 @@ async function test() {
   await until("performance.timeOrigin !== " + time + " && typeof mode === 'string' && mode === 'watch'");
   assert.deepEqual(await evaluate('placedObjects.map(o => [o.type,o.x,o.y])'), [['flower', 464, 464]]);
   assert.deepEqual(await evaluate('[policy.gift,policy.availability,polGift.checked,polAvail.checked,coins]'), [false,true,false,true,73]);
+  assert.equal(await evaluate("editTile(464,464,true); placedObjects.length"), 1);
+  assert.equal(await evaluate("modeBuild.click(); editTile(464,464,true); flushEffects(); modeWatch.click(); placedObjects.length"), 0);
   assert.ok(await evaluate("const rect=canvas.getBoundingClientRect(); const target=screenToWorld(rect.left+135,rect.top+220); zoomAt(1.1,rect.left+135,rect.top+220); dist(target,screenToWorld(rect.left+135,rect.top+220))<1e-6"));
   await evaluate("pauseBtn.click()");
   const pausedTime = await evaluate('simTime');
@@ -106,6 +112,7 @@ async function test() {
   await evaluate("pauseBtn.click()");
   await evaluate("document.querySelector('[data-ev=picnic]').click()");
   await until("!pendingEvent && digestItems.some(d => d.text.includes('picnic'))");
+  assert.equal(await evaluate("recentEvents().filter(e=>e.type==='ScenarioResolved').length"), 1);
   assert.deepEqual(failures, []);
   console.log('Movement, chat, placement, reload, policy, zoom, pause and picnic passed. No external requests or script errors.');
 }

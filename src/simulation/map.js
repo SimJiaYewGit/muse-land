@@ -35,8 +35,7 @@ var PLACES=[
  {id:'signpost',name:'the bridge signpost',x:598,y:326,act:'Reading the bridge signpost',emote:'🪧',interact:'signpost'},
  {id:'eastbank',name:'the east bank',x:762,y:520,act:'Skipping stones on the east bank',emote:'○'}
 ];
-/* Interactable world objects: data first, drawing second. Muses and the
-   owner both act on these through performInteract(). */
+/* The interact command resolves these IDs before applying an activity. */
 var INTERACTABLES=[
  {id:'pond',name:'the pond',icon:'🎣',cx:738,cy:452,r:86,stand:{x:640,y:466},face:{x:738,y:452},
   desc:'Fish here — press E nearby, or click it while controlling Bob.'},

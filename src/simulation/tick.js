@@ -21,6 +21,7 @@ function stepWorld(){
  simTime = tickNumber * STEP_MS / 1000;
  clockMin = (clockMin + STEP_DT * 1.5) % 1440;
  const ambient = tickNumber % AMBIENT_STEPS === 0;
+ processActions();
  for(let i=scheduleQ.length-1;i>=0;i--){
    if(scheduleQ[i].at <= simTime + 1e-9){
      const job = scheduleQ.splice(i,1)[0];

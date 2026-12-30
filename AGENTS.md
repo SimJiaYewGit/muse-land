@@ -5,6 +5,7 @@ Applies to Bob, Codex and human contributors across this repository. Read [READM
 ## Ownership
 
 - Simulation alone changes world state. Human, scripted, ambient and real Muse controllers submit commands through the same validation path. Check permissions and current control at execution.
+- Route new gameplay actions through [the command boundary](src/simulation/actions.js). Bind the controller separately from its request. Test rejection, retry and stale control alongside the successful outcome. Keep camera, UI and local settings outside the action history.
 - Keep simulation independent of DOM, Canvas, camera, frame rate, wall-clock reads, storage, network and MCP. Pass in time, randomness and validated data.
 - Render and UI read scoped views. Keep gameplay outcomes out of animation callbacks. Keep transport payloads and storage formats outside game rules.
 - Separate resident identity, controller, owner and appearance. Never derive authority from a display name, sprite, client flag or chat text. Never hardcode Bob-specific rules.

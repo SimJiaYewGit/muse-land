@@ -253,6 +253,8 @@ events queue for the digest and the body covers socially.
 
 ### 5.5 Decision schema
 
+This section describes a future host interface. F4 uses the [local action contract](ARCHITECTURE.md#local-action-contract). A future adapter must authenticate the sender, resolve the resident and control generation, and translate allowed actions into local commands. The browser's test source labelled `muse` supplies no remote identity or authorization.
+
 ```json
 {
   "decision_id": "01J…ULID",
