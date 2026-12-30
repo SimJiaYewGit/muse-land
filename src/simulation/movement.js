@@ -72,7 +72,7 @@ function updateAgent(a,dt,ambient){
    if(moveAlongPath(a,dt,1)){
      a.state='activity';a.timer=4+randomUnit()*6;
      if(a.targetPlace&&a.targetPlace.interact){
-       performInteract(a,interactableById(a.targetPlace.interact),false);
+       residentAction(a,'interact',{target:a.targetPlace.interact});
      }else if(a.targetPlace){a.stateLabel=a.targetPlace.act;emote(a,a.targetPlace.emote,2.6);
        a.needs.fun=clamp(a.needs.fun+16,0,100);
        if(a.targetPlace.id==='picnic'||a.targetPlace.id==='momodoor')
@@ -84,7 +84,7 @@ function updateAgent(a,dt,ambient){
    a.moving=false;a.timer-=dt;
    a.needs.fun=clamp(a.needs.fun+dt*1.6,0,100);
    a.needs.energy=clamp(a.needs.energy+dt*0.7,0,100);
-   if(ambient&&randomUnit()<AMBIENT_DT*0.05)emote(a,pick(['♪','✦','♥','~']),2);
+   if(ambient&&randomUnit()<AMBIENT_DT*0.05)residentAction(a,'emote',{symbol:pick(['♪','✦','♥','~'])});
    if(a.needs.social<38&&a.socialCd<=0){a.timer=0;}
    if(a.timer<=0){a.state='idle';a.timer=0.6+randomUnit()*1.6;a.stateLabel='Daydreaming';}
    break;
@@ -114,7 +114,7 @@ function updateAgent(a,dt,ambient){
      a.chatTimer-=dt;
      if(a.chatTimer<=0){
        var line=a.chatLines.shift();
-       say(line.who,line.text,3.1);
+       residentAction(line.who,'say',{text:line.text});
        faceToward(line.who,(line.who===a?a.chatWith:a).x,(line.who===a?a.chatWith:a).y);
        if(randomUnit()<0.4)emote(line.who,pick(['♥','♪','✦']),1.8);
        a.chatTimer=3.2;
@@ -137,11 +137,8 @@ function updateAgent(a,dt,ambient){
    }
  }
 }
-var joy={x:0,y:0,mag:0,active:false};
 function updateBobTakeover(dt){
- var dx=0,dy=0,joyMag=0;
- if(joy.active&&joy.mag>0.16){dx=joy.x;dy=joy.y;joyMag=joy.mag;}
- else{if(keys.left)dx-=1;if(keys.right)dx+=1;if(keys.up)dy-=1;if(keys.down)dy+=1;}
+ var dx=steering.x,dy=steering.y,joyMag=steering.mag;
  if(dx||dy){
    clickMark=null;bob.path=[];pendingInteract=null;
    var m=Math.hypot(dx,dy),sp=joyMag?118*(0.45+0.55*joyMag):118;
@@ -154,7 +151,7 @@ function updateBobTakeover(dt){
    bob.stateLabel='Exploring (Sim in control)';
  }else if(bob.path.length){
    if(moveAlongPath(bob,dt,1.9)){clickMark=null;
-     if(pendingInteract){var pi=pendingInteract;pendingInteract=null;performInteract(bob,pi,true);}
+     if(pendingInteract){var pi=pendingInteract;pendingInteract=null;dispatchAction(pi.source,'interact',{target:pi.target});}
      else bob.stateLabel='Looking around (Sim in control)';}
    else bob.stateLabel='Waddling there (Sim in control)';
  }else{bob.moving=false;bob.stateLabel='Looking around (Sim in control)';}

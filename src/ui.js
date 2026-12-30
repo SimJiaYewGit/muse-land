@@ -106,6 +106,7 @@ function syncPolicyControls(){
 function flushEffects(){
  for(const {type,args} of takeEffects()){
    switch(type){
+     case 'buildEvent': showBuildEvent(args[0]);break;
      case 'chat': pushChatLine(...args);break;
      case 'log': logSimple(...args);break;
      case 'scenario': scenarioEntry=addLog(...args);break;
@@ -117,5 +118,14 @@ function flushEffects(){
      case 'save': saveState();break;
      default: throw new Error('Unknown island effect: '+type);
    }
+ }
+}
+function showBuildEvent(event){
+ const item=TOOL_NAMES[event.item];
+ if(event.type==='ObjectRemoved')logSimple('🧽','Removed the '+item+'.');
+ else if(event.controller==='owner')logSimple('🔨','Sim placed a <b>'+item+'</b> on the grid.');
+ else{
+   const actor=agents.find(a=>a.id===event.actorId);
+   logSimple('🌱',escHtml(actor.name)+' placed a '+item+'.');
  }
 }

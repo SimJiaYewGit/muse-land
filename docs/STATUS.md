@@ -1,12 +1,20 @@
 # Muse-Land implementation status
 
+## F4 · Shared actions and events
+
+Based on merged F3 commit `55df549`. Owner input, ambient choices and scripted resolutions now use the [local action contract](ARCHITECTURE.md#local-action-contract). The standalone export retains the existing save format. Build rejects occupied tiles including walkable flowers. Erasing requires Build mode. A pending purchase or scripted reply cannot outlive a change of control.
+
+**Local evidence.** Fifteen [headless tests](../tests/simulation.test.cjs) cover the F3 baseline and F4 rules. They include a four-source placement comparison, simultaneous claims, retries, incorrect controller fields, stale work, shop charges, delayed arrivals and duplicate gift decisions. Offline Chrome passed Watch at 390 × 844 and 1440 × 900. Desktop checks exercised takeover, movement, chat attribution, rejected duplicates, mode-restricted erase, save/reload, zoom, pause and one scripted picnic resolution.
+
+**Scope.** The Muse source is a test stand-in. No MCP call, remote authentication, persistent receipts, new Space import or phone performance test was performed. See the [architecture](ARCHITECTURE.md) for the local retry window and remaining controller work.
+
 ## F3 · Simulation and presentation
 
 Based on merged F2 commit `ce4b59a`. The island can run without browser globals using a supplied seed and elapsed time. Movement advances at 20 Hz, selected background choices run at 4 Hz and Canvas draws interpolated positions. Browser code handles the camera, UI, input, storage and effects. Policy values live in simulation state. A conversation interrupted by a scripted approach now releases both speakers so its delayed ending cannot lock the inbox.
 
 **Verified locally.** Six [headless tests](../tests/simulation.test.cjs) passed, including identical outcomes and effects over a seeded minute at 30, 60 and 144 frames per second. The isolated offline Chrome export passed Watch at 390 × 844 and 1440 × 900. Desktop checks covered movement, chat, placement, reload of F2-format data including policies and coins, pointer-centred zoom, pause and the picnic digest. Both layouts were visually reviewed. No external requests or script errors were observed.
 
-**Limits.** One world per script context. Controls still update some state directly. The next phase will route actions through a common command boundary. Random state and the full running world are not persisted. No real Muse wake-up, shared server or phone performance measurements yet.
+**Playtest.** Sim reported F3 worked and approved proceeding. PR #3 merged at `55df549`. One world runs per script context. Random state and the full running world are not persisted.
 
 ## F2 · Standalone export
 
@@ -40,6 +48,6 @@ Code also contains object interactions, autonomous decoration, zoom, camera foll
 ## Next checks and milestones
 
 - **Muse Space check pending.** Record the source commit, import method, device, viewport, touch controls, chat, build, save/reopen and scripted digest outcome on a real phone. Portrait emulation covers layout only. Confirm the offline asset restrictions before changing export behaviour.
-- **F4–F6** cover unified actions and events, controller switching and regression checks. Hosting and actual Muse trials come later.
+- **F5–F6** cover controller switching and regression checks. Hosting and actual Muse trials come later.
 
 Keep the F1 evidence tied to its original commit. Add subsequent test results with the tested revision, environment, observed outcome and unresolved issues. See [architecture](ARCHITECTURE.md) for the design and [backlog](IMPROVEMENT_PLAN.md) for gameplay work.

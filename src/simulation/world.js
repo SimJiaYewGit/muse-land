@@ -76,14 +76,15 @@ function setPath(a,x,y){
  a.path.push({x:x,y:y});
 }
 function goToPlace(a,place){
- a.targetPlace=place;
- setPath(a,place.x+(randomUnit()*36-18),place.y+(randomUnit()*24-12));
- a.state='walk';a.stateLabel='Wandering to '+place.name;
+ const x=place.x+(randomUnit()*36-18), y=place.y+(randomUnit()*24-12);
+ const point=walkable(x,y)?{x,y}:place;
+ const result=residentAction(a,'move',{x:point.x,y:point.y,placeId:place.id});
+ if(!result.ok)a.timer=1;
 }
 function wander(a){
  if(randomUnit()<0.38)goToPlace(a,pick(PLACES.filter(function(pl){return pl.interact;})));
  else if(randomUnit()<0.72)goToPlace(a,pick(PLACES));
- else{var s=randomSpot();a.targetPlace=null;setPath(a,s.x,s.y);a.state='walk';a.stateLabel='Wandering the island';}
+ else residentAction(a,'move',randomSpot());
 }
 function startChat(a,b){
  a.state='chat';b.state='chat';a.chatWith=b;b.chatWith=a;
@@ -107,6 +108,6 @@ function endChat(a){
 var policy={gift:true,availability:false};
 var mode='watch',asleep=false,paused=false,coins=30;
 var clockMin=10*60,simTime=0;
-var keys={},clickMark=null,mindAwake=false,mindLabel='asleep — not woken (body layer only)';
+var clickMark=null,mindAwake=false,mindLabel='asleep — not woken (body layer only)';
 var scheduleQ=[];
 function schedule(delay,fn){scheduleQ.push({at:simTime+delay,fn:fn});}

@@ -1,10 +1,29 @@
 var objectFlash=null;   // {obj,until} highlight ring when an object is clicked
-var hoverPos=null;
+var hoverPos=null,buildTool='flower';
+var keys={},joy={x:0,y:0,mag:0,active:false};
+function sendSteering(){
+ if(mode!=='takeover')return;
+ const analog=joy.active&&joy.mag>0.16;
+ const x=analog?joy.x:Number(!!keys.right)-Number(!!keys.left);
+ const y=analog?joy.y:Number(!!keys.down)-Number(!!keys.up);
+ ownerAction('steer',{x,y,mag:analog?joy.mag:0});
+}
+function editTile(x,y,erase){
+ if(erase){
+   const best=placedObjects.reduce((nearest,o)=>{
+     const distance=Math.hypot(o.x-x,o.y-y);
+     return distance<nearest.distance?{distance,id:o.id}:nearest;
+   },{distance:52,id:''});
+   ownerAction('erase',{id:best.id});
+ }else{
+   ownerAction('place',{type:buildTool,column:tileIndex(x),row:tileIndex(y)});
+ }
+}
 
 /* ---------- Controls ---------- */
 function setMode(m){
  if(m===mode)return;
- var prevMode=mode;mode=m;
+ var prevMode=mode;changeControl(m);keys={};
  $('modeWatch').classList.toggle('on',m==='watch');
  $('modeTake').classList.toggle('on',m==='takeover');
  $('modeBuild').classList.toggle('on',m==='build');
@@ -18,23 +37,18 @@ function setMode(m){
  if(window.__mlModeChanged)window.__mlModeChanged(m);
  $('sayInput').placeholder='Say something as Bob…';
  if(m==='build'){
-   clickMark=null;pendingInteract=null;
    logSimple('🔨','<b>Build mode.</b> Pick a tool, click grass to place it. Bob &amp; Bot keep living — and may build alongside you.');
    $('hint').innerHTML='<b>Build mode:</b> choose 🌼 🌳 🪧 🏮 🎁, then <b>click grass</b> to place. '+
      'Placements <b>snap to the tile grid</b>. <b>Right-click</b> a placed object (or use 🧽 Erase) to remove it. Everything you place is saved in this browser.';
  }else if(m==='takeover'){
-   if(bob.chatWith)endChat(bob);
-   bob.path=[];selected=bob;
+   selected=bob;
    if(asleep)setAsleep(false,true);
    logSimple('🎮','<b>Presence: Sim took over Bob.</b> Bob’s body is owner-controlled; his mind can rest.');
-   say(bob,'Oh! Sim’s driving. Hi everyone! 🐯',3.4);
    $('hint').innerHTML='<b>Takeover:</b> drag the <b>joystick</b> (bottom left) or use <b>WASD / arrows</b> to waddle, <b>tap</b> to move there, '+
      '<b>tap the pond / picnic / signpost / shop</b> (or press <b>E</b> near one) to interact, <b>E</b> elsewhere talks to the nearest Muse. '+
      'Tap <b>💬 top right</b> to chat as Bob. The camera follows Bob — pinch or ＋/－ to zoom. Release back to <b>Watch</b> and Bob resumes his own life.';
  }else{
-   clickMark=null;bob.state='idle';bob.timer=1.2;bob.stateLabel='Daydreaming';
-   if(prevMode==='takeover'){logSimple('👀','<b>Presence: Sim released Bob.</b> Autonomy resumed — body layer back in charge.');
-   say(bob,'And… I’m me again. Snack time?',3.2);}
+   if(prevMode==='takeover')logSimple('👀','<b>Presence: Sim released Bob.</b> Autonomy resumed — body layer back in charge.');
    else logSimple('👀','<b>Watch mode.</b> The island carries on by itself.');
    $('hint').innerHTML='<b>Watch mode:</b> Bob &amp; Bot live their own lives — wandering, chatting, fishing, snacking, '+
      'reading notices, browsing the shop, occasionally planting flowers. <b>Drag</b> to pan, <b>pinch / scroll</b> to zoom, '+
@@ -110,14 +124,14 @@ document.addEventListener('keydown',function(e){
  if(e.code==='Escape'&&chatOpen){setChatOpen(false);if(document.activeElement)document.activeElement.blur();return;}
  if(e.target&&e.target.tagName==='INPUT')return;
  if(e.code==='Enter'&&mode==='takeover'&&!chatOpen){e.preventDefault();setChatOpen(true,true);return;}
- if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;if(mode==='takeover')e.preventDefault();}
+ if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;if(!e.repeat)sendSteering();if(mode==='takeover')e.preventDefault();}
  if(e.code==='KeyE'&&mode==='takeover')talkNearest();
  if(e.code==='KeyP')$('pauseBtn').click();
 });
-document.addEventListener('keyup',function(e){if(KEYMAP[e.code])keys[KEYMAP[e.code]]=false;});
+document.addEventListener('keyup',function(e){if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=false;sendSteering();}});
 /* --- Joystick --- */
 function resetJoystick(){
- joy.x=0;joy.y=0;joy.mag=0;joy.active=false;
+ joy.x=0;joy.y=0;joy.mag=0;joy.active=false;sendSteering();
  var j=$('joystick'),k=$('joyKnob');
  if(j)j.classList.remove('active');
  if(k)k.style.transform='translate(-50%,-50%)';
@@ -129,7 +143,7 @@ function resetJoystick(){
    var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
    var max=r.width/2-8,d=Math.hypot(dx,dy);
    if(d>max){dx=dx/d*max;dy=dy/d*max;d=max;}
-   joy.x=max?dx/max:0;joy.y=max?dy/max:0;joy.mag=max?d/max:0;joy.active=true;
+   joy.x=max?dx/max:0;joy.y=max?dy/max:0;joy.mag=max?d/max:0;joy.active=true;sendSteering();
    knob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
  }
  joyEl.addEventListener('pointerdown',function(e){
@@ -174,7 +188,7 @@ canvas.addEventListener('wheel',function(e){
 /* --- Canvas tap / drag-pan / pinch --- */
 var canvasPointers={},dragState=null,pinchState=null,lastTap={t:0,x:0,y:0};
 function canvasTap(x,y){
- if(mode==='build'){tryPlaceAt(x,y);return;}
+ if(mode==='build'){editTile(x,y,buildTool==='erase');return;}
  var hit=null,hd=1e9;
  agents.forEach(function(a){var d=Math.hypot(a.x-x,(a.y-30)-y);if(d<hd){hd=d;hit=a;}});
  if(hit&&hd<52){selected=hit;refreshInspector(true);if(window.__mlShowInspector)window.__mlShowInspector();return;}
@@ -183,13 +197,12 @@ function canvasTap(x,y){
    objectFlash={obj:obj,until:simTime+2.6};
    if(window.__mlShowObject)window.__mlShowObject(obj);
    if(mode==='takeover'){
-     if(Math.hypot(bob.x-obj.cx,bob.y-obj.cy)<obj.r+34)performInteract(bob,obj,true);
-     else{pendingInteract=obj;clickMark={x:obj.stand.x,y:obj.stand.y};setPath(bob,obj.stand.x,obj.stand.y);
-       bob.stateLabel='Heading to '+obj.name+' (Sim in control)';}
+     if(Math.hypot(bob.x-obj.cx,bob.y-obj.cy)<obj.r+34)ownerAction('interact',{target:obj.id});
+     else ownerAction('move',{x:obj.stand.x,y:obj.stand.y,target:obj.id});
    }else logSimple(obj.icon,'<b>'+obj.name+'</b> — '+obj.desc);
    return;
  }
- if(mode==='takeover'&&walkable(x,y)){pendingInteract=null;clickMark={x:x,y:y};setPath(bob,x,y);}
+ if(mode==='takeover')ownerAction('move',{x,y});
 }
 canvas.addEventListener('pointerdown',function(e){
  canvasPointers[e.pointerId]={x:e.clientX,y:e.clientY};
@@ -250,19 +263,19 @@ canvas.addEventListener('dblclick',function(e){e.preventDefault();recenterCamera
 canvas.addEventListener('contextmenu',function(e){
  e.preventDefault();
  var w=screenToWorld(e.clientX,e.clientY);
- eraseAt(w.x,w.y);
+ if(mode==='build')editTile(w.x,w.y,true);
 });
 function talkNearest(){
  var obj=nearestInteractable(bob.x,bob.y,118);
- if(obj){objectFlash={obj:obj,until:simTime+2.6};performInteract(bob,obj,true);return;}
- greetNearest();
+ if(obj){objectFlash={obj:obj,until:simTime+2.6};ownerAction('interact',{target:obj.id});return;}
+ ownerAction('greet');
 }
 $('sayForm').addEventListener('submit',function(e){
  e.preventDefault();
  var text=$('sayInput').value.trim();
  if(!text||mode!=='takeover')return;
  $('sayInput').value='';
- speakAsOwner(text);
+ ownerAction('say',{text});
  flushEffects();
  $('sayInput').focus();
 });

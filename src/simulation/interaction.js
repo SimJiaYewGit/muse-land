@@ -42,41 +42,47 @@ function performInteract(a,obj,byOwner){
  a.stateLabel=label;say(a,line,4.2);
  if(byOwner||a.id==='bob'||a.id==='bot')
    emitEffect('log',obj.icon,(byOwner?'Sim (as Bob)':a.name)+' → <b>'+obj.name+'</b>: '+line.replace(/</g,'&lt;'));
- emitEffect('status');emitEffect('save');
 }
 /* ---------- Build mode ---------- */
-var buildTool='flower',autoBuildT=26;
+var autoBuildT=26;
 var TOOL_NAMES={flower:'flower patch 🌼',tree:'tree 🌳',sign:'sign 🪧',lamp:'lamp 🏮',gift:'gift box 🎁'};
-function placeObject(type,x,y,by){
- if(placedObjects.length>=120)return null;
- var o={id:nextObjectId(),type:type,x:Math.round(x),y:Math.round(y),by:by};
- placedObjects.push(o);emitEffect('save');return o;
+function applyBuild(actor,owner,action,args){
+ if(action==='erase'){
+   if(!owner)return 'forbidden';
+   if(typeof args.id!=='string'||!args.id)return 'missing';
+   const index=placedObjects.findIndex(o=>o.id===args.id);
+   if(index<0)return 'missing';
+   const [removed]=placedObjects.splice(index,1);
+   return {type:'ObjectRemoved',objectId:removed.id,item:removed.type,x:removed.x,y:removed.y};
+ }
+ const {type,column,row}=args;
+ if(typeof type!=='string'||!Object.hasOwn(TOOL_NAMES,type)||
+    !Number.isInteger(column)||!Number.isInteger(row))return 'invalid';
+ const x=(column+0.5)*TILE,y=(row+0.5)*TILE;
+ if(!inMap(x,y))return 'invalid';
+ if(!owner){
+   if(type!=='flower'&&type!=='gift')return 'forbidden';
+   if(Math.hypot(x-actor.x,y-actor.y)>128)return 'range';
+ }
+ if(placedObjects.some(o=>o.x===x&&o.y===y))return 'occupied';
+ if(!walkable(x,y)||Math.hypot(x-482,y-322)<104)return 'blocked';
+ if(placedObjects.length>=120)return 'full';
+ const o={id:nextObjectId(),type,x,y,by:owner?'Sim':actor.name};
+ placedObjects.push(o);
+ if(owner){
+   reactToBuild(x,y);
+ }else{
+   faceToward(actor,x,y);
+   emote(actor,type==='flower'?'🌼':'🎁',2.6);
+   say(actor,type==='flower'?'I planted this for the island 🌼':'A gift, for whoever finds it 🎁',3.6);
+ }
+ return {type:'ObjectPlaced',objectId:o.id,item:type,column,row,x,y};
 }
-function reactToBuild(x,y,byName){
+function reactToBuild(x,y){
  var near=null,nd=1e9;
  agents.forEach(function(a){if(a.eventLock)return;var d=Math.hypot(a.x-x,a.y-y);if(d<nd){nd=d;near=a;}});
  if(near&&nd<340){faceToward(near,x,y);emote(near,'✨',2.4);
    say(near,pick(['Ooh! The island grows! ✨','New thing! I love new things.','That spot is perfect for that.','Beep of approval!']),3.2);}
-}
-function tryPlaceAt(x,y){
- x=snapTile(x);y=snapTile(y);
- if(buildTool==='erase'){eraseAt(x,y);return;}
- if(!insideIsland(x,y)||inWater(x,y)||!walkable(x,y)||Math.hypot(x-482,y-322)<104){
-   emitEffect('log','🔨','Can’t build there — needs open grass, away from water, houses and the plaza fountain.');
-   return;
- }
- var o=placeObject(buildTool,x,y,'Sim');
- if(!o){emitEffect('log','🔨','The island is full of lovely things (120 placed objects max). Erase something first.');return;}
- emitEffect('log','🔨','Sim placed a <b>'+TOOL_NAMES[buildTool]+'</b> (snapped to the tile grid). The Muses notice…');
- reactToBuild(x,y,'Sim');
-}
-function eraseAt(x,y){
- var best=null,bd=52;
- placedObjects.forEach(function(o){var d=Math.hypot(o.x-x,o.y-y);if(d<bd){bd=d;best=o;}});
- if(!best){emitEffect('log','🧽','Nothing placed there to erase.');return;}
- placedObjects=placedObjects.filter(function(o){return o!==best;});
- emitEffect('save');
- emitEffect('log','🧽','Removed the '+TOOL_NAMES[best.type]+' (placed by '+best.by+').');
 }
 function autonomousBuild(){
  var builders=agents.filter(function(a){return (a.id==='bob'||a.id==='bot')&&!a.eventLock&&
@@ -85,14 +91,7 @@ function autonomousBuild(){
  var a=pick(builders),type=randomUnit()<0.68?'flower':'gift';
  for(var i=0;i<24;i++){
    var x=snapTile(a.x+(randomUnit()*170-85)),y=snapTile(a.y+(randomUnit()*110-40));
-   if(insideIsland(x,y)&&!inWater(x,y)&&walkable(x,y)&&Math.hypot(x-482,y-322)>110){
-     placeObject(type,x,y,a.name);
-     faceToward(a,x,y);emote(a,type==='flower'?'🌼':'🎁',2.6);
-     say(a,type==='flower'?'I planted this for the island 🌼':'A gift, for whoever finds it 🎁',3.6);
-     emitEffect('log','🌱','<span class="chip g">Green</span><b>'+a.name+'</b> autonomously placed a '+
-       TOOL_NAMES[type]+' — building is green-tier, no wake needed.');
-     return;
-   }
+   if(residentAction(a,'place',{type,column:tileIndex(x),row:tileIndex(y)}).ok)return;
  }
 }
 
@@ -104,7 +103,7 @@ function greetNearest(){
  say(bob,'Hi '+o.name+'! 🐯',2.8);
  if(!o.eventLock&&o.state!=='chat'){
    o.state='idle';o.timer=4;o.stateLabel='Chatting with Bob (Sim)';
-   schedule(1.5,function(){say(o,GREETS[o.id]+' '+pick(LINES[o.id]),3.6);
+   schedule(1.5,function(){if(!residentAction(o,'say',{text:GREETS[o.id]+' '+pick(LINES[o.id])}).ok)return;
      o.needs.social=clamp(o.needs.social+30,0,100);});
  }
  emitEffect('log','💬','Sim (as Bob) talked to '+o.name+'.');
@@ -115,7 +114,7 @@ function speakAsOwner(text){
  var n=nearestOther(bob);
  if(n.d<170&&!n.agent.eventLock&&n.agent.state!=='chat'){
    var o=n.agent;faceToward(o,bob.x,bob.y);
-   schedule(1.6,function(){say(o,pick(REPLIES),3.2);
+   schedule(1.6,function(){if(!residentAction(o,'say',{text:pick(REPLIES)}).ok)return;
      o.needs.social=clamp(o.needs.social+24,0,100);});
  }
 }
