@@ -31,6 +31,7 @@ function refreshChatUI(){
  $('sayInput').disabled=!take;$('sayBtn').disabled=!take;
 }
 function setChatOpen(open,focusInput){
+ if(!open)cancelReply();
  chatOpen=open;
  $('chatPop').classList.toggle('show',open);
  $('chatBtn').setAttribute('aria-expanded',open?'true':'false');
@@ -108,6 +109,12 @@ function flushEffects(){
    switch(type){
      case 'buildEvent': showBuildEvent(args[0]);break;
      case 'chat': pushChatLine(...args);break;
+     case 'mode': displayMode(...args);break;
+     case 'handoff': {
+       const {reason,messages,interactions}=args[0];
+       logSimple('👀','Bob resumed autonomy ('+reason+'). Chat actions: '+messages+'. Interactions: '+interactions+'.');
+       break;
+     }
      case 'log': logSimple(...args);break;
      case 'scenario': scenarioEntry=addLog(...args);break;
      case 'stage': stageLine(...args);break;

@@ -367,10 +367,10 @@ function wrapText(text,maxW){
    if(ctx.measureText(test).width>maxW&&cur){lines.push(cur);cur=w;}else cur=test;});
  if(cur)lines.push(cur);return lines;
 }
-function drawTagAndBubble(a,t,mode){
+function drawTagAndBubble(a,t,allowBubble){
  var topY=a.y-(a.id==='bob'?88:(a.id==='bot'?82:72));
  ctx.font='900 12.5px Nunito';
- var label=a.name+(a.id==='bob'&&mode==='takeover'?' · SIM':'');
+ var label=a.name+(a.control.driver==='owner'?' · SIM':'');
  var tw=ctx.measureText(label).width+20;
  ctx.fillStyle='rgba(255,248,231,.95)';rr(a.x-tw/2,topY-13,tw,21,5);ctx.fill();
  ctx.strokeStyle=a.color;ctx.lineWidth=2;rr(a.x-tw/2,topY-13,tw,21,5);ctx.stroke();
@@ -379,18 +379,23 @@ function drawTagAndBubble(a,t,mode){
  if(a.emote&&a.emoteT>0){
    ctx.font='19px Nunito';ctx.fillText(a.emote,a.x+30,topY-16+Math.sin(t*4)*2.4);
  }
- if(a.bubble&&a.bubbleT>0){
+ if(allowBubble&&a.bubble&&a.bubbleT>0){
    ctx.font='800 13.5px Nunito';
-   var lines=wrapText(a.bubble,168);
-   var bw=Math.max.apply(null,lines.map(function(l){return ctx.measureText(l).width;}))+24;
+   // Leave room for the camera buttons. Only clamp bubbles for visible speakers.
+   const left=cam.x-viewW/(2*cam.zoom), right=cam.x+viewW/(2*cam.zoom);
+   if(a.x<left||a.x>right)return;
+   const maxText=Math.max(48,Math.min(168,(viewW-68)/cam.zoom-24));
+   var lines=wrapText(a.bubble,maxText);
+   var bw=Math.min(maxText,Math.max(...lines.map(l=>ctx.measureText(l).width)))+24;
    var bh=lines.length*17+16;
-   var bx=clamp(a.x-bw/2,8,W-bw-8),by=topY-24-bh;
+   var bx=clamp(a.x-bw/2,left+8/cam.zoom,right-54/cam.zoom-bw),by=topY-24-bh;
+   const tail=clamp(a.x,bx+9,bx+bw-9);
    ctx.fillStyle='rgba(255,255,255,.97)';rr(bx,by,bw,bh,6);ctx.fill();
    ctx.strokeStyle='rgba(120,90,55,.4)';ctx.lineWidth=1.6;rr(bx,by,bw,bh,6);ctx.stroke();
    ctx.fillStyle='rgba(255,255,255,.97)';ctx.beginPath();
-   ctx.moveTo(a.x-6,by+bh-1);ctx.lineTo(a.x+6,by+bh-1);ctx.lineTo(a.x,by+bh+9);ctx.closePath();ctx.fill();
+   ctx.moveTo(tail-6,by+bh-1);ctx.lineTo(tail+6,by+bh-1);ctx.lineTo(tail,by+bh+9);ctx.closePath();ctx.fill();
    ctx.fillStyle='#3d2c1e';ctx.textAlign='center';
-   lines.forEach(function(l,i){ctx.fillText(l,bx+bw/2,by+22+i*17);});
+   lines.forEach(function(l,i){ctx.fillText(l,bx+bw/2,by+22+i*17,maxText);});
  }
 }
 function tintForHour(h){
@@ -484,5 +489,11 @@ function draw(view,t){
      g.addColorStop(0,'rgba(255,220,140,.55)');g.addColorStop(1,'rgba(255,220,140,0)');
      ctx.fillStyle=g;ellipse(l[0],l[1]-46,52,52);ctx.fill();});
  }
- agents.slice().sort(byDepth).forEach(function(a){drawTagAndBubble(a,t,mode);});
+ // Keep a waiting visitor's question legible even when neighbours walk past.
+ const speaker=agents.find(a=>a.id===view.questionFrom && a.bubbleT>0 &&
+   Math.abs(a.x-cam.x)*cam.zoom<viewW/2 && Math.abs(a.y-cam.y)*cam.zoom<viewH/2);
+ agents.slice().sort(byDepth).forEach(function(a){
+   if(a!==speaker)drawTagAndBubble(a,t,!speaker||Math.abs(a.x-speaker.x)*cam.zoom>300);
+ });
+ if(speaker)drawTagAndBubble(speaker,t,true);
 }

@@ -9,6 +9,7 @@
     toast.textContent=msg;toast.classList.add('show');
     clearTimeout(toastT);toastT=setTimeout(function(){toast.classList.remove('show');},2600);
   }
+  window.__mlShowToast=showToast;
   function setActiveTab(name){
     document.querySelectorAll('.tab').forEach(function(t){
       t.classList.toggle('active',t.dataset.tab===name);});

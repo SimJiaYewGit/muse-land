@@ -8,32 +8,15 @@ let requestSerial = 0, actionSequence = 0, controlGeneration = 0, ownerGeneratio
 let steering = {x:0,y:0,mag:0};
 
 function generationFor(actor,kind){
- return kind==='owner'?ownerGeneration:actor===bob?controlGeneration:0;
+ return kind==='owner'?ownerGeneration:actor===localResident?controlGeneration:0;
 }
 function bindController(actor, kind){
  if(!agents.includes(actor) || !['owner','ambient','scripted','muse'].includes(kind))
    throw new Error('Unknown local controller');
- if(kind==='owner' && actor!==bob)throw new Error('No owner session for this resident');
+ if(kind==='owner' && actor!==localResident)throw new Error('No owner session for this resident');
  const source=Object.freeze({actorId:actor.id,kind,generation:generationFor(actor,kind)});
  bindings.add(source);
  return source;
-}
-
-function changeControl(next){
- if(!['watch','build','takeover'].includes(next)||mode===next)return;
- const previous=mode;
- mode=next;
- ownerGeneration++;
- clickMark=null;
- pendingInteract=null;
- steering={x:0,y:0,mag:0};
- if(next==='takeover'||previous==='takeover'){
-   controlGeneration++;
-   if(bob.chatWith)endChat(bob);
-   bob.path=[];bob.targetPlace=null;bob.moving=false;
-   bob.state='idle';bob.timer=1.2;bob.stateLabel='Daydreaming';
-   say(bob,next==='takeover'?'Oh! Sim’s driving. Hi everyone! 🐯':'And… I’m me again. Snack time?',3.4);
- }
 }
 
 // Commands use flat scalar fields. Copy at ingress so the sender cannot edit queued work.
@@ -75,6 +58,7 @@ function processActions(){
      actorId:actor.id,controller:source.kind,generation:source.generation,
      coinDelta:coins-before,...outcome
    });
+   trackOwnerOutcome(event);
    facts.push(event);
    publishOutcome(event);
    if(facts.length>256)facts.shift();
@@ -114,7 +98,7 @@ function residentAction(actor,action,args){
 }
 
 function ownerAction(action,args){
- const result=dispatchAction(bindController(bob,'owner'),action,args);
+ const result=dispatchAction(bindController(localResident,'owner'),action,args);
  if(!result.ok){
    const messages={
      occupied:'That tile is already occupied.',
@@ -131,7 +115,7 @@ function ownerAction(action,args){
 
 const fieldsByAction={
  place:['type','column','row'], erase:['id'], move:['x','y','placeId','target'],
- steer:['x','y','mag'], interact:['target'], say:['text'], greet:[],
+ steer:['x','y','mag'], interact:['target'], say:['text'], greet:[], reply:['scenarioId','text'],
  emote:['symbol'], decide:['scenarioId']
 };
 function applyAction(source,actor,action,args){
@@ -140,7 +124,8 @@ function applyAction(source,actor,action,args){
  const owner=source.kind==='owner';
  const building=action==='place'||action==='erase';
  if(owner && mode!==(building?'build':'takeover'))return 'forbidden';
- if(!owner && actor===bob && mode==='takeover')return 'controlled';
+ if(!owner && isOwnerControlled(actor))return 'controlled';
+ if(!owner && driverFor(actor)==='scripted' && action!=='decide')return 'busy';
  if(actor.eventLock)return 'busy';
  if(!Object.hasOwn(fieldsByAction,action) ||
     Object.keys(args).some(k=>!fieldsByAction[action].includes(k)))return 'invalid';
@@ -181,6 +166,15 @@ function applyAction(source,actor,action,args){
      performInteract(actor,obj,owner);
      return {type:'ObjectInteracted',target:obj.id};
    }
+   case 'reply': {
+     if(!owner)return 'forbidden';
+     if(!pendingEvent || pendingEvent.stage!=='held' || pendingEvent.id!==args.scenarioId)return 'expired';
+     if(typeof args.text!=='string'||!args.text.trim()||args.text.length>90)return 'invalid';
+     speakAsOwner(args.text.trim());
+     emitEffect('stage','Sim replied as Bob. No automatic reply or gift transfer.');
+     finishScenario();
+     return {type:'OwnerReplied',scenarioId:args.scenarioId};
+   }
    case 'say': {
      if(typeof args.text!=='string'||!args.text.trim()||args.text.length>90)return 'invalid';
      if(owner)speakAsOwner(args.text.trim());
@@ -196,7 +190,7 @@ function applyAction(source,actor,action,args){
      emote(actor,args.symbol,2);
      return {type:'ResidentEmoted',symbol:args.symbol};
    case 'decide':
-     if(source.kind!=='scripted'||actor!==bob)return 'forbidden';
+     if(source.kind!=='scripted'||actor!==localResident)return 'forbidden';
      if(!pendingEvent||pendingEvent.id!==args.scenarioId||pendingEvent.stage!=='deciding')return 'expired';
      pendingEvent.stage='resolved';
      decideEvent(pendingEvent);

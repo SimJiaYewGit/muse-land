@@ -79,6 +79,19 @@ async function test() {
     await wait(300);
     const { data } = await send('Page.captureScreenshot');
     fs.writeFileSync(path.join(dir, width + '.png'), Buffer.from(data, 'base64'));
+    if(width===390){
+      await evaluate("modeTake.click(); document.querySelector('[data-ev=gift]').click()");
+      await until("pendingEvent?.stage==='held' && !replyHeld.hidden");
+      assert.ok(await evaluate("joystick.getBoundingClientRect().right < ownerDock.getBoundingClientRect().left"));
+      const shot = await send('Page.captureScreenshot');
+      fs.writeFileSync(path.join(dir,'handoff.png'),Buffer.from(shot.data,'base64'));
+      await evaluate("replyHeld.click()");
+      await wait(350);
+      const reply = await send('Page.captureScreenshot');
+      fs.writeFileSync(path.join(dir,'reply.png'),Buffer.from(reply.data,'base64'));
+      assert.ok(await evaluate("sayInput.value='Thanks, no coins please'; sayBtn.click(); !pendingEvent && coins===30 && chatLog.textContent.includes('Bob · Sim')"));
+      assert.ok(await evaluate("chatClose.click(); releaseControl.click(); mode==='watch' && ownerDock.hidden"));
+    }
     console.log('Offline Watch and fonts passed', width);
   }
   assert.equal(await evaluate("document.getElementById('modeTake').click(); mode"), 'takeover');
@@ -113,13 +126,15 @@ async function test() {
   await evaluate("document.querySelector('[data-ev=picnic]').click()");
   await until("!pendingEvent && digestItems.some(d => d.text.includes('picnic'))");
   assert.equal(await evaluate("recentEvents().filter(e=>e.type==='ScenarioResolved').length"), 1);
+  assert.ok(await evaluate("modeTake.click(); advanceControlTime(30001); flushEffects(); mode==='watch' && ownerDock.hidden && !joystick.classList.contains('show')"));
+  assert.ok(await evaluate("modeTake.click(); asleepBtn.click(); mode==='watch' && asleep && ownerDock.hidden"));
   assert.deepEqual(failures, []);
-  console.log('Movement, chat, placement, reload, policy, zoom, pause and picnic passed. No external requests or script errors.');
+  console.log('Gameplay, manual reply, release, expiry and sleep passed. No external requests or script errors.');
 }
 
 // A browser that exits before reporting results must never produce a passing check.
 process.exitCode = 1;
-const timeout = setTimeout(() => { browser.kill(); throw new Error('Chrome smoke test timed out'); }, 120000);
+const timeout = setTimeout(() => { browser.kill(); throw new Error('Chrome smoke test timed out'); }, 180000);
 browser.once('exit', () => clearTimeout(timeout));
 test().then(() => { process.exitCode = 0; }).catch(error => {
   console.error(error);

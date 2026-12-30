@@ -41,6 +41,11 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status"></div>
+  <aside id="ownerDock" class="owner-dock" aria-label="Owner controls" hidden>
+    <strong id="driverLabel">Playing as Bob</strong>
+    <button id="replyHeld" hidden>Reply to Bot</button>
+    <button id="releaseControl">Give Bob control</button>
+  </aside>
 
   <!-- Inspector overlay (opens when a resident is clicked) -->
   <div class="overlaycard" id="inspCard" aria-label="Resident inspector">
@@ -50,6 +55,7 @@
       <div><div class="nm" id="inspName">Bob</div><div class="own" id="inspOwner">Sim's Muse</div></div>
     </div>
     <dl class="inspgrid">
+      <dt>Control</dt><dd id="inspControl">—</dd>
       <dt>Doing</dt><dd id="inspState">—</dd>
       <dt>Facing</dt><dd id="inspFacing">—</dd>
       <dt>Mood</dt><dd id="inspMood">—</dd>
@@ -102,6 +108,12 @@
     </div>
     <div class="chatlog" id="chatLog" aria-live="polite"></div>
     <div class="chatfoot">
+      <div class="reply-note" id="replyNote" hidden>
+        <button id="cancelReply" aria-label="Cancel reply">×</button>
+        <strong>Replying to Bot</strong>
+        <div id="heldText"></div>
+        <small>This sends a message only. It won’t accept a gift or confirm plans.</small>
+      </div>
       <p class="chatnote" id="chatNote">Take over Bob to speak as him.</p>
       <button class="chattake" id="chatTakeBtn">🎮 Take over Bob to chat</button>
       <form class="saybar" id="sayForm" hidden>

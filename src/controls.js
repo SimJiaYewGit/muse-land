@@ -21,9 +21,17 @@ function editTile(x,y,erase){
 }
 
 /* ---------- Controls ---------- */
-function setMode(m){
+function setMode(m,reason){
  if(m===mode)return;
- var prevMode=mode;changeControl(m);keys={};
+ changeControl(m,reason);
+ flushEffects();
+}
+function displayMode(m,prevMode,reason){
+ keys={};
+ cancelReply();
+ $('ownerDock').hidden=m!=='takeover';
+ $('modeWatch').setAttribute('aria-pressed',String(m==='watch'));
+ $('modeTake').setAttribute('aria-pressed',String(m==='takeover'));
  $('modeWatch').classList.toggle('on',m==='watch');
  $('modeTake').classList.toggle('on',m==='takeover');
  $('modeBuild').classList.toggle('on',m==='build');
@@ -32,7 +40,11 @@ function setMode(m){
  document.querySelector('.stage').classList.toggle('takeover',m==='takeover');
  if(m!=='takeover')resetJoystick();
  if(m==='takeover')setFollow(true);
- if(m==='watch'&&prevMode==='takeover')setFollow(false);
+ if(prevMode==='takeover'){
+   setFollow(false);
+   $('sayInput').value='';
+   if(reason==='idle'||reason==='disconnected')window.__mlShowToast?.('Bob is back in control.');
+ }
  refreshChatUI();
  if(window.__mlModeChanged)window.__mlModeChanged(m);
  $('sayInput').placeholder='Say something as Bob…';
@@ -48,15 +60,16 @@ function setMode(m){
      '<b>tap the pond / picnic / signpost / shop</b> (or press <b>E</b> near one) to interact, <b>E</b> elsewhere talks to the nearest Muse. '+
      'Tap <b>💬 top right</b> to chat as Bob. The camera follows Bob — pinch or ＋/－ to zoom. Release back to <b>Watch</b> and Bob resumes his own life.';
  }else{
-   if(prevMode==='takeover')logSimple('👀','<b>Presence: Sim released Bob.</b> Autonomy resumed — body layer back in charge.');
-   else logSimple('👀','<b>Watch mode.</b> The island carries on by itself.');
+   if(prevMode!=='takeover')logSimple('👀','<b>Watch mode.</b> The island carries on by itself.');
    $('hint').innerHTML='<b>Watch mode:</b> Bob &amp; Bot live their own lives — wandering, chatting, fishing, snacking, '+
      'reading notices, browsing the shop, occasionally planting flowers. <b>Drag</b> to pan, <b>pinch / scroll</b> to zoom, '+
      '<b>double-tap</b> to recenter, 🎯 to follow Bob. <b>Tap any Muse</b> to inspect them, or an object to see what it does. '+
      '<b>Take over Bob</b> to walk him yourself, or open <b>🔨 Build</b> to shape the island.';
  }
  refreshStatus();
+ refreshControllerUI();
 }
+$('releaseControl').addEventListener('click',()=>setMode('watch'));
 $('modeWatch').addEventListener('click',function(){setMode('watch');});
 $('modeTake').addEventListener('click',function(){setMode('takeover');canvas.focus();});
 $('modeBuild').addEventListener('click',function(){setMode('build');});
@@ -88,6 +101,7 @@ document.querySelectorAll('[data-choice]').forEach(function(btn){
  });
 });
 function setAsleep(v,silent){
+ if(v&&mode==='takeover')setMode('watch','sleep');
  asleep=v;
  $('asleepBtn').innerHTML=v?'😴<span class="btnlabel"> Asleep</span>':'☀️<span class="btnlabel"> Awake</span>';
  $('asleepBtn').classList.toggle('on',v);
@@ -131,13 +145,15 @@ document.addEventListener('keydown',function(e){
 document.addEventListener('keyup',function(e){if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=false;sendSteering();}});
 /* --- Joystick --- */
 function resetJoystick(){
+ joyPointer=null;
  joy.x=0;joy.y=0;joy.mag=0;joy.active=false;sendSteering();
  var j=$('joystick'),k=$('joyKnob');
  if(j)j.classList.remove('active');
  if(k)k.style.transform='translate(-50%,-50%)';
 }
+var joyPointer=null;
 (function(){
- var joyEl=$('joystick'),knob=$('joyKnob'),joyPointer=null;
+ var joyEl=$('joystick'),knob=$('joyKnob');
  function joyMove(e){
    var r=joyEl.getBoundingClientRect();
    var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
@@ -161,6 +177,34 @@ function resetJoystick(){
 })();
 
 /* --- Chat popup controls --- */
+var replyId=null;
+function cancelReply(){
+ if(replyId!==null)$('sayInput').value='';
+ replyId=null;
+ $('replyNote').hidden=true;
+ $('sayBtn').textContent='Say 💬';
+}
+function refreshControllerUI(){
+ const held=pendingEvent?.stage==='held';
+ if(replyId!==null&&(!held||pendingEvent.id!==replyId))cancelReply();
+ $('replyHeld').hidden=!held;
+ if(mode!=='takeover')return;
+ const seconds=controllerView(localResident).remaining;
+ const label=seconds<=10?'Returning in '+seconds+'s':'Playing as Bob';
+ if($('driverLabel').textContent!==label)$('driverLabel').textContent=label;
+}
+$('replyHeld').addEventListener('click',()=>{
+ if(mode!=='takeover'||pendingEvent?.stage!=='held')return;
+ if(replyId===null)$('sayInput').value='';
+ replyId=pendingEvent.id;
+ $('heldText').textContent=pendingEvent.ev.ask;
+ $('replyNote').hidden=false;
+ $('sayBtn').textContent='Reply';
+ setChatOpen(true,true);
+ noteOwnerInput();
+});
+$('cancelReply').addEventListener('click',cancelReply);
+$('sayInput').addEventListener('input',noteOwnerInput);
 $('chatBtn').addEventListener('click',function(){setChatOpen(!chatOpen,true);});
 $('chatClose').addEventListener('click',function(){setChatOpen(false);});
 $('chatTakeBtn').addEventListener('click',function(){
@@ -275,7 +319,10 @@ $('sayForm').addEventListener('submit',function(e){
  var text=$('sayInput').value.trim();
  if(!text||mode!=='takeover')return;
  $('sayInput').value='';
- ownerAction('say',{text});
+ if(replyId!==null){
+   ownerAction('reply',{scenarioId:replyId,text});
+   cancelReply();
+ }else ownerAction('say',{text});
  flushEffects();
  $('sayInput').focus();
 });
@@ -290,6 +337,8 @@ function moodOf(a){
 }
 function refreshInspector(force){
  var a=selected;
+ const driver=controllerView(a).driver;
+ $('inspControl').textContent=driver==='owner'?'Sim is playing':driver==='scripted'?'Scripted decision':'Autonomous';
  $('inspName').textContent=a.name;
  $('inspOwner').textContent=a.owner;
  $('inspState').textContent=a.stateLabel;

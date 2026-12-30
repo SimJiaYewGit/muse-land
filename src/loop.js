@@ -1,16 +1,27 @@
-var lastTs=null,uiT=0;
+var lastTs=null,uiT=0,hiddenAt=null;
 document.addEventListener('visibilitychange',function(){
  lastTs=null;
- if(document.hidden){keys={};resetJoystick();flushEffects();}
+ if(document.hidden){
+   hiddenAt=performance.now();
+   keys={};resetJoystick();
+ }else if(hiddenAt!==null){
+   advanceControlTime(performance.now()-hiddenAt);
+   hiddenAt=null;
+ }
+ flushEffects();
 });
-window.addEventListener('pagehide',flushEffects);
+window.addEventListener('pagehide',()=>{
+ if(mode==='takeover')changeControl('watch','leave');
+ flushEffects();
+});
 function frame(ts){
  requestAnimationFrame(frame);
  if(document.hidden)return;
  const elapsed=lastTs===null?0:Math.max(0,ts-lastTs);
  lastTs=ts;
- advanceWorld(elapsed);
+ advanceWorld(elapsed,true);
  flushEffects();
+ refreshControllerUI();
  const view=islandView();
  if(!paused){
    const dt=Math.min(elapsed,250)/1000;

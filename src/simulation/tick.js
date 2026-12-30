@@ -43,7 +43,8 @@ function stepWorld(){
  }
 }
 
-function advanceWorld(elapsedMs){
+function advanceWorld(elapsedMs,heartbeat=false){
+ advanceControlTime(elapsedMs,heartbeat);
  if(paused)return;
  // Limit work after a stall. The browser driver discards hidden-tab time.
  remainderMs += clamp(elapsedMs,0,250);
@@ -58,12 +59,14 @@ function islandView(){
  const alpha = remainderMs / STEP_MS;
  return {
    mode, simTime, clockMin, clickMark:clickMark && {...clickMark},
+   questionFrom:pendingEvent?.stage==='held'?pendingEvent.ev.actor:null,
    time:Math.max(0,simTime-STEP_DT+alpha*STEP_DT),
    placed:placedObjects.map(({id,type,x,y})=>({id,type,x,y})),
    agents:agents.map(a=>{
      const blend = Math.hypot(a.x-a.previousX,a.y-a.previousY)<TILE;
      return {
        id:a.id, name:a.name, color:a.color, face4:a.face4, moving:a.moving,
+       control:controllerView(a),
        walkPh:a.walkPh, blinkPh:a.blinkPh, waveT:a.waveT,
        bubble:a.bubble, bubbleT:a.bubbleT, emote:a.emote, emoteT:a.emoteT,
        x:blend?lerp(a.previousX,a.x,alpha):a.x,
