@@ -1,0 +1,6 @@
+index.html text eol=lf linguist-generated=true
+src/** text eol=lf
+tools/*.py text eol=lf
+assets/**/*.png binary
+assets/**/*.ttf binary
+assets/fonts/**/OFL.txt text eol=lf

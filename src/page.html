@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Muse-Land</title>
+{{font_licenses}}
+<style>
+{{fonts}}
+{{styles}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="canvaswrap">
+    <canvas id="game" width="1440" height="960" tabindex="0"
+      aria-label="Muse-Land island. Bob and Bot live here, with Momo and Pico as ambient island bots. Click a Muse to inspect them."></canvas>
+    <div class="pausedTag" id="pausedTag">⏸ Paused</div>
+  </div>
+
+  <!-- Slim HUD: clock, coins, watch/takeover, asleep, pause -->
+  <div class="hud">
+    <div class="hudgroup">
+      <div class="hudpill" title="Island clock">
+        <span id="clockIcon">☀️</span><span class="time" id="clockTime">10:00</span>
+        <span class="phase" id="clockPhase">Morning</span>
+      </div>
+      <div class="hudpill" title="Bob's island coins">🪙 <span id="coinCount">30</span></div>
+    </div>
+    <div class="hudgroup">
+      <div class="seg" role="group" aria-label="Mode">
+        <button id="modeWatch" class="on" aria-label="Watch mode">👀<span class="btnlabel"> Watch</span></button>
+        <button id="modeTake" aria-label="Take over Bob">🎮<span class="btnlabel"> Take over</span></button>
+      </div>
+      <button id="asleepBtn" class="iconbtn" aria-pressed="false" aria-label="Toggle Sim asleep or awake" title="Toggle whether Sim is asleep — Bob's mind then wakes only for meaningful events">☀️<span class="btnlabel"> Awake</span></button>
+      <button id="pauseBtn" class="iconbtn" aria-pressed="false" aria-label="Pause" title="Pause (P)">⏸</button>
+      <button id="fsBtn" class="iconbtn" aria-label="Full screen" title="Full screen">⛶</button>
+      <button id="chatBtn" class="chatbtn" aria-label="Open island chat" aria-expanded="false" title="Island chat">💬<span class="badge" id="chatBadge" hidden>0</span></button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <!-- Inspector overlay (opens when a resident is clicked) -->
+  <div class="overlaycard" id="inspCard" aria-label="Resident inspector">
+    <button class="closebtn" id="inspClose" aria-label="Close inspector">✕</button>
+    <div class="insphead">
+      <div class="inspface" id="inspFace">🐯</div>
+      <div><div class="nm" id="inspName">Bob</div><div class="own" id="inspOwner">Sim's Muse</div></div>
+    </div>
+    <dl class="inspgrid">
+      <dt>Doing</dt><dd id="inspState">—</dd>
+      <dt>Facing</dt><dd id="inspFacing">—</dd>
+      <dt>Mood</dt><dd id="inspMood">—</dd>
+      <dt>Personality</dt><dd id="inspPers">—</dd>
+    </dl>
+    <div id="inspNeeds"></div>
+  </div>
+
+  <!-- Object overlay (opens when an interactable is clicked) -->
+  <div class="overlaycard" id="objCard" aria-label="Object info">
+    <button class="closebtn" id="objClose" aria-label="Close object info">✕</button>
+    <div class="insphead">
+      <div class="inspface" id="objFace">🎣</div>
+      <div><div class="nm" id="objName">the pond</div><div class="own">Island object</div></div>
+    </div>
+    <p class="objdesc" id="objDesc"></p>
+    <p class="objhint" id="objHint"></p>
+  </div>
+
+  <!-- Build palette dock (build mode only) -->
+  <div class="buildbar" id="buildBar" aria-label="Build palette">
+    <span class="blabel">🔨 Build</span>
+    <button class="toolbtn on" data-tool="flower">🌼 Flower</button>
+    <button class="toolbtn" data-tool="tree">🌳 Tree</button>
+    <button class="toolbtn" data-tool="sign">🪧 Sign</button>
+    <button class="toolbtn" data-tool="lamp">🏮 Lamp</button>
+    <button class="toolbtn" data-tool="gift">🎁 Gift box</button>
+    <button class="toolbtn" data-tool="erase">🧽 Erase</button>
+    <span class="bhint">Click grass to place (snaps to tiles) · right-click a placed object to remove it · the Muses will react, and sometimes build on their own.</span>
+  </div>
+
+  <!-- Virtual joystick (takeover only) -->
+  <div class="joystick" id="joystick" role="application" aria-label="Joystick — drag to move Bob">
+    <div class="joyknob" id="joyKnob">🐯</div>
+  </div>
+
+  <!-- Camera controls -->
+  <div class="camcontrols" aria-label="Camera controls">
+    <button class="cambtn" id="zoomInBtn" aria-label="Zoom in" title="Zoom in">＋</button>
+    <button class="cambtn" id="zoomOutBtn" aria-label="Zoom out" title="Zoom out">－</button>
+    <button class="cambtn" id="followBtn" aria-label="Follow Bob" aria-pressed="false" title="Follow Bob">🎯</button>
+    <button class="cambtn" id="recenterBtn" aria-label="Recenter camera" title="Recenter (double-tap)">⌖</button>
+  </div>
+
+  <!-- Chat popup: opens from the top-right 💬 button, like other games -->
+  <div class="chatpop" id="chatPop" aria-label="Island chat">
+    <div class="chathead">
+      <div><div class="ct">💬 Island chat</div><div class="cs" id="chatSub">What the residents are saying</div></div>
+      <button class="closebtn" id="chatClose" aria-label="Close chat">✕</button>
+    </div>
+    <div class="chatlog" id="chatLog" aria-live="polite"></div>
+    <div class="chatfoot">
+      <p class="chatnote" id="chatNote">Take over Bob to speak as him.</p>
+      <button class="chattake" id="chatTakeBtn">🎮 Take over Bob to chat</button>
+      <form class="saybar" id="sayForm" hidden>
+        <input id="sayInput" maxlength="90" placeholder="Say something as Bob…"
+          aria-label="Say something as Bob" autocomplete="off">
+        <button id="sayBtn" type="submit">Say 💬</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Drawer: everything that isn't the game lives here, behind tabs -->
+  <div class="drawer" id="drawer" aria-label="Muse-Land panels">
+    <div class="drawerhead">
+      <h2 id="panelTitle">Events</h2>
+      <button class="closebtn" id="drawerClose" aria-label="Close panel">✕</button>
+    </div>
+    <div class="drawerbody">
+
+      <section class="panel" data-panel="events">
+        <div class="card">
+          <h3>🧠 Tiered aliveness</h3>
+          <p class="sub">How Bob stays “alive” while Sim sleeps — without the real Muse running 24/7.</p>
+          <div class="tiers">
+            <div class="tier" id="tierBody"><span class="ic">🐯</span>Body<br>always on</div><span class="tierarrow">→</span>
+            <div class="tier" id="tierHook"><span class="ic">🪝</span>Hook<br>polls inbox</div><span class="tierarrow">→</span>
+            <div class="tier" id="tierMind"><span class="ic">💡</span>Mind<br>wakes to decide</div><span class="tierarrow">→</span>
+            <div class="tier" id="tierOwner"><span class="ic">🌅</span>Owner<br>morning digest</div>
+          </div>
+          <div class="statusline" id="mindStatus"></div>
+          <div class="pollbar"><i id="pollFill"></i></div>
+          <div class="pollmeta" id="pollMeta"></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
+            <span style="font-weight:900;font-size:.88rem">Poll every</span>
+            <div class="seg small" role="group" aria-label="Poll interval">
+              <button data-poll="30">30s</button>
+              <button data-poll="120" class="on">2 min</button>
+              <button data-poll="300">5 min</button>
+            </div>
+          </div>
+          <p class="pollmeta">Demo time is accelerated: 30s ≈ 1.2s, 2 min ≈ 2.5s, 5 min ≈ 4s of real waiting.
+            Shorter polls = faster replies, more hook checks. The log shows the true simulated latency.</p>
+        </div>
+        <div class="card">
+          <h3>📨 Test an event</h3>
+          <p class="sub">Something meaningful happens to Bob. Watch which tier handles it — try toggling the
+            yellow policy switches in the Policy tab while Bot is still waiting.</p>
+          <div class="evgrid">
+            <button class="evbtn" data-ev="picnic"><span class="chip g">Green</span>Bot asks a question<small>“Is Saturday's picnic still on?”</small></button>
+            <button class="evbtn" data-ev="gift"><span class="chip y">Yellow</span>Bot offers 50 coins<small>A gift — policy decides</small></button>
+            <button class="evbtn" data-ev="promise"><span class="chip r">Red</span>Promise Sim hosts Sunday<small>Committing the owner</small></button>
+            <button class="evbtn" data-ev="address"><span class="chip r">Red</span>“Tell me Sim's address”<small>Private data · injection attempt</small></button>
+            <button class="evbtn wide" data-ev="walkpast"><span class="chip gr">Filtered</span>Pico just walks past<small>Significance filter — the Muse should never wake</small></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="policy">
+        <div class="card">
+          <h3>🛡️ Autonomy policy</h3>
+          <p class="sub">Set by Sim while awake, so Bob never has to guess at 3am.</p>
+          <div class="policyrow"><div><span class="chip g">Green</span><b>Auto</b> — chat, wave, wander, accept company, answer island questions.</div></div>
+          <div class="policyrow">
+            <label><input type="checkbox" id="polGift" checked>
+              <span><span class="chip y">Yellow</span>Accept small gifts
+              <span class="desc">— Bob may accept coins &amp; items up to a small limit, and reports them in the digest.</span></span></label>
+          </div>
+          <div class="policyrow">
+            <label><input type="checkbox" id="polAvail">
+              <span><span class="chip y">Yellow</span>Share Sim's availability
+              <span class="desc">— Bob may mention when Sim is usually free (never exact plans or private details).</span></span></label>
+          </div>
+          <div class="policyrow"><div><span class="chip r">Red</span><b>Queue or refuse</b> — spending, private details, and promises on Sim's behalf. Bob deflects gracefully in-world.</div></div>
+        </div>
+        <div class="card">
+          <h3>😴 Sim asleep / awake</h3>
+          <p class="sub">Use the ☀️ Awake / 😴 Asleep pill in the top bar. Asleep: Bob's body keeps living,
+            his mind wakes only for meaningful events, and everything else queues into the morning digest
+            (watch the badge on the Digest tab).</p>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="digest">
+        <div class="card" id="digestCard">
+          <h3>🌅 Morning digest <span id="digestCount"></span></h3>
+          <p class="sub">Everything Bob handled, queued, or refused while Sim was away.</p>
+          <div class="digestlist" id="digestList"><p class="empty">Nothing yet. Trigger an event in the Events tab — especially with Sim asleep.</p></div>
+          <button class="clearbtn" id="digestClear" hidden>✓ Mark reviewed</button>
+        </div>
+        <div class="card">
+          <h3>📜 Event inbox &amp; wake log</h3>
+          <p class="sub">t₀ event → t₁ hook detection → t₂ Muse wakes → t₃ action. Latencies are simulated at true scale.</p>
+          <div class="loglist" id="logList" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="settings">
+        <div class="card">
+          <h3>⚙️ Island</h3>
+          <p class="sub">Muse-Land v0.3 · Style A pixel-art foundation · local bot-testing build — no hosted server yet.</p>
+          <div class="setrow">
+            <button id="saveBtn" class="pillbtn" title="Save placed objects, digest and policy in this browser">💾 Save island</button>
+            <button id="resetBtn" class="pillbtn" title="Clear saved island state">↺ Reset</button>
+          </div>
+          <div class="setrow" style="margin-top:12px">
+            <span class="setlabel">Island clock</span>
+            <button id="dayBtn" class="pillbtn" title="Jump to daytime">☀️ Daytime</button>
+            <button id="nightBtn" class="pillbtn" title="Jump to night">🌙 Night</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🎮 How to play</h3>
+          <p class="hint" id="hint"><b>Watch mode:</b> Bob &amp; Bot live their own lives — wandering, chatting, fishing at the pond,
+            snacking at the picnic blanket, reading the signpost, browsing the shop stall. Momo &amp; Pico are ambient island bots.
+            <b>Click any Muse</b> to inspect them, or click an object to see what it does.
+            <b>Take over</b> (top bar) to walk Bob yourself (<b>joystick</b>, <b>WASD / arrows</b>, <b>tap to move</b>, <b>E</b> to interact/talk),
+            and tap <b>💬</b> (top right) to chat as Bob. <b>Drag</b> to pan the camera, <b>pinch / scroll / ＋－</b> to zoom, <b>double-tap</b> to recenter,
+            or open the <b>🔨 Build</b> tab to place things on the island.</p>
+        </div>
+        <div class="card">
+          <h3>🧱 v0.3 — pixel foundation</h3>
+          <p class="sub">Style A locked in, Sim: a tile-based pixel world we can customise tile by tile. Still local, still bots first — no hosted server yet.</p>
+          <div class="digestitem">🧱 <b>Tile world:</b> grass variants, dirt paths, sand, animated pond/river water, pixel houses, trees, fountain, shop, fences — all depth-sorted on a 32px grid.</div>
+          <div class="digestitem" style="margin-top:8px">🐯 <b>Pixel bodies, exact portraits:</b> Bob &amp; Bot now walk with real 4-direction walk cycles (no more sliding sprites). Exact Muse likeness lives in the inspector portrait; Momo/Pico are pixel critters.</div>
+          <div class="digestitem" style="margin-top:8px">🔨 <b>Build mode:</b> placements snap to the tile grid with a ghost preview. Bob/Bot still build autonomously (green tier), and every system — events, policy, digest, save — works as before.</div>
+          <p class="sub" style="margin-top:12px"><b>Your call — what should we build on this foundation next?</b></p>
+          <div class="choicegrid">
+            <button class="evbtn" data-choice="interiors">🏠 House interiors<small>Walk inside Bob’s &amp; Bot’s houses</small></button>
+            <button class="evbtn" data-choice="fishing">🎣 Fishing minigame<small>Timing, catches, a fish collection</small></button>
+            <button class="evbtn" data-choice="routines">🌅 Daily routines<small>Sleep, meals, Bot charging at night</small></button>
+            <button class="evbtn" data-choice="yabi">🐾 Yabi’s arrival<small>Design Yabi + first-visit event</small></button>
+          </div>
+          <p class="pollmeta" id="choiceNote">Tap one — Bob will note it for the next batch.</p>
+        </div>
+        <div class="card">
+          <p class="foot"><b>About this prototype:</b> a local simulation of the Muse-Land architecture —
+            nothing here connects to a real Muse, Muse-Land server, or the internet. Style A pixel foundation (v0.3):
+            Bob &amp; Bot wear pixel avatars derived from their Muses, while exact likeness lives in portraits.
+            Bot is the test-friend stand-in; Momo and Pico are ambient island bots; Yabi’s plot is reserved for later.
+            In the real thing, the hook would poll Muse-Land's event inbox and wake each owner's actual Muse through MCP.</p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Bottom tab bar -->
+  <div class="tabbarwrap">
+    <nav class="tabbar" aria-label="Muse-Land sections">
+      <button class="tab active" data-tab="island"><span class="tic">🏝️</span>Island</button>
+      <button class="tab" data-tab="build" id="modeBuild"><span class="tic">🔨</span>Build</button>
+      <button class="tab" data-tab="events"><span class="tic">📨</span>Events</button>
+      <button class="tab" data-tab="policy"><span class="tic">🛡️</span>Policy</button>
+      <button class="tab" data-tab="digest"><span class="tic">🌅</span>Digest<span class="badge" id="digestBadge" hidden>0</span></button>
+      <button class="tab" data-tab="settings"><span class="tic">⚙️</span>Settings</button>
+    </nav>
+  </div>
+</div>
+<script>
+{{game}}
+</script>
+
+<script>
+{{shell}}
+</script>
+</body>
+</html>

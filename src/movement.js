@@ -1,0 +1,156 @@
+
+/* ---------- Simulation update ---------- */
+function moveAlongPath(a,dt,speedMul){
+ if(!a.path.length){a.moving=false;return true;}
+ var target=a.path[0],dx=target.x-a.x,dy=target.y-a.y,d=Math.hypot(dx,dy);
+ if(d<7){a.path.shift();return a.path.length===0;}
+ var sp=a.speed*(speedMul||1),vx=dx/d*sp*dt,vy=dy/d*sp*dt;
+ var nx=a.x+vx,ny=a.y+vy,moved=false;
+ if(walkable(nx,ny)){a.x=nx;a.y=ny;moved=true;}
+ else if(walkable(nx,a.y)){a.x=nx;moved=true;}
+ else if(walkable(a.x,ny)){a.y=ny;moved=true;}
+ else{
+   // slide around the obstacle; give up on this waypoint if truly stuck
+   a.stuckT=(a.stuckT||0)+dt;
+   var px=-dy/d*sp*dt,py=dx/d*sp*dt;
+   if(walkable(a.x+px,a.y+py)){a.x+=px;a.y+=py;moved=true;}
+   else if(walkable(a.x-px,a.y-py)){a.x-=px;a.y-=py;moved=true;}
+   if(a.stuckT>2.2){a.path.shift();a.stuckT=0;return a.path.length===0;}
+ }
+ if(moved){a.stuckT=0;a.dir=dirFromVec(dx,dy);a.face4=face4FromVec(dx,dy);a.walkPh+=dt*9;a.moving=true;}
+ else a.moving=false;
+ return false;
+}
+function nearestOther(a){
+ var best=null,bd=1e9;
+ agents.forEach(function(o){if(o!==a){var d=dist(a,o);if(d<bd){bd=d;best=o;}}});
+ return{agent:best,d:bd};
+}
+function updateAgent(a,dt){
+ if(a.bubbleT>0){a.bubbleT-=dt;if(a.bubbleT<=0)a.bubble=null;}
+ if(a.emoteT>0)a.emoteT-=dt;
+ if(a.waveT>0)a.waveT-=dt;
+ a.needs.social=clamp(a.needs.social-dt*0.5,0,100);
+ a.needs.energy=clamp(a.needs.energy-dt*0.16,0,100);
+ a.needs.fun=clamp(a.needs.fun-dt*0.3,0,100);
+ if(a.socialCd>0)a.socialCd-=dt;
+ if(a.id==='bob'&&mode==='takeover'){updateBobTakeover(dt);return;}
+ if(a.eventLock){
+   if(a.state==='event'){
+     var done=moveAlongPath(a,dt,1.75);
+     if(pendingEvent&&pendingEvent.kind==='walkpast'){
+       if(dist(pico,bob)<78&&pendingEvent.stage==='approach')walkPastNear(pendingEvent);
+       else if(done){pico.eventLock=false;pico.state='idle';pico.timer=1;
+         if(pendingEvent&&pendingEvent.stage==='approach')walkPastNear(pendingEvent);}
+     }else if(pendingEvent&&pendingEvent.stage==='approach'){
+       pendingEvent.stageT+=dt;
+       // keep heading for Bob if he moved (takeover)
+       if(pendingEvent.stageT>0.8&&dist(bot,bob)>70&&!bot.path.length)
+         setPath(bot,bob.x+52,bob.y+6);
+       if(dist(bot,bob)<72||pendingEvent.stageT>14){
+         if(dist(bot,bob)>=72){bot.x=clamp(bob.x+52,70,890);bot.y=bob.y+6;}
+         bot.path=[];bot.moving=false;arriveEvent(pendingEvent);
+       }
+     }
+   }else a.moving=false;
+   return;
+ }
+ switch(a.state){
+  case 'idle':
+   a.moving=false;a.timer-=dt;
+   if(a.needs.social<42&&a.socialCd<=0){
+     var n=nearestOther(a);
+     if(n.agent&&!(n.agent.id==='bob'&&mode==='takeover'&&false)){
+       a.state='seek';a.seekTarget=n.agent;a.seekTimer=0;
+       a.stateLabel='Feeling social — seeking '+n.agent.name;
+       break;
+     }
+   }
+   if(a.timer<=0)wander(a);
+   break;
+  case 'walk':
+   if(moveAlongPath(a,dt,1)){
+     a.state='activity';a.timer=4+Math.random()*6;
+     if(a.targetPlace&&a.targetPlace.interact){
+       performInteract(a,interactableById(a.targetPlace.interact),false);
+     }else if(a.targetPlace){a.stateLabel=a.targetPlace.act;emote(a,a.targetPlace.emote,2.6);
+       a.needs.fun=clamp(a.needs.fun+16,0,100);
+       if(a.targetPlace.id==='picnic'||a.targetPlace.id==='momodoor')
+         a.needs.energy=clamp(a.needs.energy+12,0,100);}
+     else a.stateLabel='Enjoying the view';
+   }
+   break;
+  case 'activity':
+   a.moving=false;a.timer-=dt;
+   a.needs.fun=clamp(a.needs.fun+dt*1.6,0,100);
+   a.needs.energy=clamp(a.needs.energy+dt*0.7,0,100);
+   if(Math.random()<dt*0.05)emote(a,pick(['♪','✦','♥','~']),2);
+   if(a.needs.social<38&&a.socialCd<=0){a.timer=0;}
+   if(a.timer<=0){a.state='idle';a.timer=0.6+Math.random()*1.6;a.stateLabel='Daydreaming';}
+   break;
+  case 'seek':{
+   var tgt=a.seekTarget;
+   if(!tgt||tgt.eventLock||(tgt.state==='chat'&&tgt.chatWith!==a)){
+     a.state='idle';a.timer=2;a.socialCd=8;a.stateLabel='Daydreaming';break;}
+   a.seekTimer-=dt;
+   if(a.seekTimer<=0){a.seekTimer=0.6;
+     var ang=Math.atan2(a.y-tgt.y,a.x-tgt.x);
+     setPath(a,tgt.x+Math.cos(ang)*54,tgt.y+Math.sin(ang)*30+8);}
+   moveAlongPath(a,dt,1.12);
+   if(dist(a,tgt)<66){
+     a.path=[];a.moving=false;
+     if(tgt.id==='bob'&&mode==='takeover'){
+       faceToward(a,bob.x,bob.y);say(a,GREETS[a.id]+' '+pick(LINES[a.id]),4);
+       a.needs.social=clamp(a.needs.social+42,0,100);a.socialCd=30;
+       a.state='idle';a.timer=3.5;a.stateLabel='Visiting Bob (Sim is driving)';
+       logSimple('💬',a.name+' came to chat with Bob while Sim is in control.');
+     }else if(tgt.state!=='chat'&&!tgt.eventLock){startChat(a,tgt);}
+     else{a.state='idle';a.timer=2.5;a.stateLabel='Waiting for '+tgt.name;}
+   }
+   break;}
+  case 'chat':{
+   a.moving=false;
+   if(a.chatLines.length){
+     a.chatTimer-=dt;
+     if(a.chatTimer<=0){
+       var line=a.chatLines.shift();
+       say(line.who,line.text,3.1);
+       faceToward(line.who,(line.who===a?a.chatWith:a).x,(line.who===a?a.chatWith:a).y);
+       if(Math.random()<0.4)emote(line.who,pick(['♥','♪','✦']),1.8);
+       a.chatTimer=3.2;
+       if(!a.chatLines.length)schedule(3.4,function(){if(a.state==='chat')endChat(a);});
+     }
+   }
+   break;}
+  default:a.state='idle';a.timer=1;
+ }
+ // spontaneous greeting when passing close
+ if(a.state==='walk'&&Math.random()<dt*0.25){
+   var near=nearestOther(a);
+   if(near.d<58&&near.agent.state!=='chat'&&!near.agent.eventLock&&a.socialCd<=0){
+     a.waveT=1.4;emote(a,'👋',1.8);a.socialCd=20;
+   }
+ }
+}
+var joy={x:0,y:0,mag:0,active:false};
+function updateBobTakeover(dt){
+ var dx=0,dy=0,joyMag=0;
+ if(joy.active&&joy.mag>0.16){dx=joy.x;dy=joy.y;joyMag=joy.mag;}
+ else{if(keys.left)dx-=1;if(keys.right)dx+=1;if(keys.up)dy-=1;if(keys.down)dy+=1;}
+ if(dx||dy){
+   clickMark=null;bob.path=[];pendingInteract=null;
+   var m=Math.hypot(dx,dy),sp=joyMag?118*(0.45+0.55*joyMag):118;
+   var nx=bob.x+dx/m*sp*dt,ny=bob.y+dy/m*sp*dt;
+   if(walkable(nx,ny)){bob.x=nx;bob.y=ny;}
+   else if(walkable(nx,bob.y))bob.x=nx;
+   else if(walkable(bob.x,ny))bob.y=ny;
+   bob.dir=dirFromVec(dx,dy);bob.face4=face4FromVec(dx,dy);
+   bob.walkPh+=dt*10*(joyMag?0.55+0.45*joyMag:1);bob.moving=true;
+   bob.stateLabel='Exploring (Sim in control)';
+ }else if(bob.path.length){
+   if(moveAlongPath(bob,dt,1.9)){clickMark=null;
+     if(pendingInteract){var pi=pendingInteract;pendingInteract=null;performInteract(bob,pi,true);}
+     else bob.stateLabel='Looking around (Sim in control)';}
+   else bob.stateLabel='Waddling there (Sim in control)';
+ }else{bob.moving=false;bob.stateLabel='Looking around (Sim in control)';}
+}
