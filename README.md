@@ -56,7 +56,7 @@ The browser still assembles classic scripts in [build order](tools/build.py). Th
 
 Use Build to place or erase. Only one new object can occupy a tile, even if the first is a flower. In Takeover, moving away or releasing control cancels pending owner interactions. See the [local action contract](docs/ARCHITECTURE.md#local-action-contract) before adding a new controller or action.
 
-For an optional browser check, use Node 18+ and a local Chrome or Chromium executable. Run `node tools/smoke.cjs "/path/to/chrome"`. The test copies only the export to a temporary directory, disables network access for that tab, uses a separate profile and prints the location of two screenshots. It exercises the [baseline](docs/STATUS.md) using the current game globals. Keep the test aligned when changing those interfaces.
+For an optional browser check, use Node 18+ and a local Chrome or Chromium executable. Run `node tools/smoke.cjs "/path/to/chrome"`. The test copies only the export to a temporary directory, disables network access for that tab and uses a separate profile. It captures Watch, takeover and reply screenshots, tests touch steering and restores all six save fields. It also reports five seconds of Watch performance at each viewport. See the [baseline](docs/STATUS.md) for interpretation.
 
 ## Working together
 
