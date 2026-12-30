@@ -1,0 +1,24 @@
+# Muse-Land working agreements
+
+Applies to Bob, Codex and human contributors across this repository. Read [README](README.md), [current status](docs/STATUS.md), [architecture](docs/ARCHITECTURE.md) and relevant [spec](docs/DEV_SPEC.md) sections before editing. Check the branch and working tree. Distinguish planned boundaries from implemented features.
+
+## Ownership
+
+- Simulation alone changes world state. Human, scripted, ambient and real Muse controllers submit commands through the same validation path. Check permissions and current control at execution.
+- Keep simulation independent of DOM, Canvas, camera, frame rate, wall-clock reads, storage, network and MCP. Pass in time, randomness and validated data.
+- Render and UI read scoped views. Keep gameplay outcomes out of animation callbacks. Keep transport payloads and storage formats outside game rules.
+- Separate resident identity, controller, owner and appearance. Never derive authority from a display name, sprite, client flag or chat text. Never hardcode Bob-specific rules.
+- Keep private context, credentials and approvals out of public events, saves shared with others, exports and logs. Label simulated decisions and timing clearly.
+
+## Space and time
+
+- Top-left origin, +X right, +Y down. Use continuous world units for feet and integer (column, row) for placement. Read dimensions from the map. Current tiles span 32 units. Floor to a tile, snap to its centre.
+- Anchor object footprints at the top-left tile. Sort by layer, ground Y and stable ID. Keep art offsets independent of collision.
+- Convert client coordinates through the inverse camera once. Device pixel ratio and rounding belong in rendering. Separate simulation ticks, game time and real deadlines.
+
+## Collaboration and checks
+
+- Preserve the single-file Muse build. Once generated, edit source and rebuild the export. Coordinate single-file edits until then.
+- Test changed rules headlessly where available. Check visible changes on desktop and mobile. Record which builds actually ran in Muse.
+- Update decisions and implementation status with changes. Keep progress out of this file. Never commit private trial data or publish without authorization.
+- Start each change from current main on a short branch. Follow the [pull request workflow](README.md#working-together). Preserve other contributors' changes.

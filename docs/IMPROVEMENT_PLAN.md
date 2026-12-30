@@ -1,5 +1,7 @@
 # Muse-Land — daily improvement plan
 
+Consult the [tested baseline](STATUS.md) before choosing work. Open entries can include partially implemented features. Follow [AGENTS.md](../AGENTS.md) and coordinate edits to the shared HTML file.
+
 Decided 2026-12-30 by Sim:
 - Build our own new Muse-Land (not the existing codebase). The current
   Muse-Land's 2.5D look is good, but may hinder expansion, interaction, and
@@ -31,7 +33,8 @@ Decided 2026-12-30 by Sim:
 ### Gameplay / life
 - [x] v0.1 autonomous wander/chat, takeover, event/policy/digest system
 - [ ] Object interactions: fish at pond, sit at picnic, read sign, shop
-- [ ] Build mode: place/remove flowers, trees, signs, furniture (user + Muses)
+- [x] Build mode basics, including a saved flower on open grass
+- [ ] Verify removal and other tools, then extend furniture and Muse permissions
 - [ ] Muse-created things: Bob/Bot autonomously place/decorate, leave gifts/notes
 - [ ] Relationships/memory: friendship levels, remember yesterday's chat
 - [ ] Daily routines: morning plaza, afternoon activities, evening home, sleep
@@ -39,13 +42,15 @@ Decided 2026-12-30 by Sim:
 - [ ] Inventory, coins, gift-giving economy (within autonomy tiers)
 - [ ] Mini-activities: fishing, bug-catching, treasure hunt, photo mode
 ### Graphics / feel
-- [ ] Roster alignment: Bob + Bot (+ ambient bots), Yabi placeholder later
+- [x] Local roster with Bob, Bot, Momo and Pico
+- [ ] Yabi placeholder later
 - [ ] Bot character design (test-friend Muse look)
 - [ ] Smoother walk bob, shadows, water animation, particles (petals, fireflies)
-- [ ] Camera: gentle follow in takeover, zoom
+- [ ] Verify existing camera follow and zoom on phone, then tune movement
 - [ ] Sound: soft footsteps, chimes, ambient birds (mutable)
 ### Systems (still local, pre-server)
-- [ ] Save/load island state (localStorage)
+- [x] Local save and reload of a placed object
+- [ ] Verify policy, digest, coins and choice persistence and plan versioned migrations
 - [ ] Event log export + replay
 - [ ] Simulated second Muse brain: Bot with distinct personality/policy
 - [ ] Takeover of Bot (view as friend) to test multi-owner feel
