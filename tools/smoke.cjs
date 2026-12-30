@@ -1,0 +1,114 @@
+// Optional isolated Chrome check. Run with node tools/smoke.cjs /path/to/chrome
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { setTimeout: wait } = require('node:timers/promises');
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'muse-smoke-'));
+const file = path.join(dir, 'index.html');
+fs.copyFileSync(path.resolve(__dirname, '../index.html'), file);
+console.log('Isolated test and screenshots:', dir);
+const browser = spawn(process.argv[2] || 'chrome', [
+  '--headless', '--disable-gpu', '--disable-background-networking', '--no-first-run',
+  '--user-data-dir=' + path.join(dir, 'profile'), '--remote-debugging-pipe', 'about:blank'
+], { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+
+// Use Chrome's private debugging pipe. No listening port or existing user profile.
+const pending = new Map();
+const failures = [];
+let seq = 0, sessionId, buffer = '';
+browser.stdio[4].setEncoding('utf8').on('data', chunk => {
+  const messages = (buffer + chunk).split('\0');
+  buffer = messages.pop();
+  for (const message of messages) {
+    const { id, result, error, method, params } = JSON.parse(message);
+    if (pending.has(id)) {
+      const { resolve, reject } = pending.get(id);
+      pending.delete(id);
+      if (error) reject(new Error(error.message));
+      else resolve(result);
+    }
+    if (method === 'Runtime.exceptionThrown') failures.push(params.exceptionDetails.text);
+    if (method === 'Runtime.consoleAPICalled' && params.type === 'error') failures.push('console.error');
+    if (method === 'Network.requestWillBeSent') {
+      const url = params.request.url;
+      if (!url.startsWith('data:') && url !== pathToFileURL(file).href) failures.push(url.slice(0, 120));
+    }
+  }
+});
+
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    pending.set(++seq, { resolve, reject });
+    browser.stdio[3].write(JSON.stringify({ id: seq, method, params, sessionId }) + '\0');
+  });
+}
+
+async function evaluate(expression) {
+  const response = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception.description);
+  return response.result.value;
+}
+
+async function until(expression) {
+  for (let i = 0; i < 160; i++) {
+    if (await evaluate(expression)) return;
+    await wait(250);
+  }
+  throw new Error('Timed out waiting for ' + expression);
+}
+
+async function test() {
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+  ({ sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }));
+  await send('Runtime.enable');
+  await send('Network.enable');
+  await send('Network.emulateNetworkConditions', {
+    offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0
+  });
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width === 390 });
+    await send('Page.navigate', { url: pathToFileURL(file).href });
+    await until("typeof mode === 'string' && mode === 'watch' && simTime > 0.5 && bobAtlas.naturalWidth && botAtlas.naturalWidth");
+    assert.equal(await evaluate('document.documentElement.scrollWidth'), width);
+    assert.deepEqual(await evaluate('agents.map(a => a.name)'), ['Bob', 'Bot', 'Momo', 'Pico']);
+    assert.equal(await evaluate('Promise.all([...document.fonts].map(f => f.load())).then(a => a.length)'), 3);
+    await wait(300);
+    const { data } = await send('Page.captureScreenshot');
+    fs.writeFileSync(path.join(dir, width + '.png'), Buffer.from(data, 'base64'));
+    console.log('Offline Watch and fonts passed', width);
+  }
+  assert.equal(await evaluate("document.getElementById('modeTake').click(); mode"), 'takeover');
+  const x = await evaluate('bob.x');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'd', code: 'KeyD' });
+  await wait(450);
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'd', code: 'KeyD' });
+  assert.ok(await evaluate('bob.x') > x, 'Bob should move right');
+  assert.ok(await evaluate("chatBtn.click(); sayInput.value='Offline test'; sayBtn.click(); chatLog.textContent.includes('Offline test')"));
+  assert.equal(await evaluate("chatClose.click(); modeWatch.click(); modeBuild.click(); mode"), 'build');
+  assert.equal(await evaluate('canvasTap(304,400); placedObjects.length'), 0);
+  assert.equal(await evaluate('canvasTap(464,464); saveBtn.click(); placedObjects.length'), 1);
+  const time = await evaluate('performance.timeOrigin');
+  await send('Page.reload');
+  await until("performance.timeOrigin !== " + time + " && typeof mode === 'string' && mode === 'watch'");
+  assert.deepEqual(await evaluate('placedObjects.map(o => [o.type,o.x,o.y])'), [['flower', 464, 464]]);
+  await evaluate("document.querySelector('[data-ev=picnic]').click()");
+  await until("!pendingEvent && digestItems.some(d => d.text.includes('picnic'))");
+  assert.deepEqual(failures, []);
+  console.log('Movement, chat, placement, reload and picnic passed. No external requests or script errors.');
+}
+
+// A browser that exits before reporting results must never produce a passing check.
+process.exitCode = 1;
+const timeout = setTimeout(() => { browser.kill(); throw new Error('Chrome smoke test timed out'); }, 120000);
+browser.once('exit', () => clearTimeout(timeout));
+test().then(() => { process.exitCode = 0; }).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+}).finally(() => {
+  clearTimeout(timeout);
+  browser.kill();
+});

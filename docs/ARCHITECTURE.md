@@ -4,7 +4,7 @@
 
 ## 1. Ownership and module tree
 
-This is a target layout. Create folders only as their first responsibility moves out of the single file. The current hand-authored index.html becomes generated only after export parity.
+This is a target layout. Create folders only as their first responsibility moves out of the single file. F2 generates index.html from the [current source layout](../README.md#build-and-verify). The first extraction preserves classic script scope and order for parity. F3 can introduce explicit boundaries incrementally.
 
 ```text
 /

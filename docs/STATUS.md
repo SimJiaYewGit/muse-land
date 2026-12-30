@@ -1,5 +1,15 @@
 # Muse-Land implementation status
 
+## F2 · Standalone export candidate
+
+Based on merged F1 commit `9fc0905`. The [builder](../tools/build.py) assembles the HTML template, styles, ordered JavaScript fragments, two atlases, two portraits and three fonts with notices. The export grew from 3,294,770 to 4,745,897 bytes to remove the Google Fonts network dependency. The entire body including game scripts, save key and embedded PNGs matches the original bytes in Git. The original stylesheet is preserved after the embedded font declarations.
+
+**Local verification.** The standalone copy passed [Chrome smoke checks](../tools/smoke.cjs) with the tab offline at 390 × 844 and 1440 × 900. Both atlases loaded, all three fonts loaded, four residents appeared in simulation and the two layouts were visually reviewed. Desktop checks covered movement, chat, blocked and successful placement, a reload with a saved flower and the scripted picnic digest. No external requests or script errors were observed. The portrait camera still crops wandering characters near the edges.
+
+**Remaining export gate.** Verify the candidate on a real phone in Muse Space, including import size, font rendering, touch behaviour and save continuity across replacing a build. Do not infer Space compatibility from Chrome. No hosting, real polling or simulation refactor was added.
+
+## F1 reference
+
 **F1 · Shared working agreements and local baseline.** The playable reference is [pixel v0.3 at b8a1ede](https://github.com/SimJiaYewGit/muse-land/commit/b8a1ede5970f3d90ad0e7af1454df02cc866fdff). F1 changes documentation only. The original index.html Git blob is `26f184877b1a324c00d9d42854f8cd00c4c143c5`.
 
 The browser currently owns simulation, rendering, controls, embedded art and partial saves in one file. No shared host, authenticated owner control, real Muse polling or always-on world is running in this build. The [spec](DEV_SPEC.md) v0.3 polling milestone remains future work.
@@ -22,7 +32,7 @@ Code also contains object interactions, autonomous decoration, zoom, camera foll
 ## Next checks and milestones
 
 - **Muse Space check pending.** Record the source commit, import method, device, viewport, touch controls, chat, build, save/reopen and scripted digest outcome on a real phone. Portrait emulation covers layout only. Confirm the offline asset restrictions before changing export behaviour.
-- **F2** will extract assets and establish a reproducible, self-contained export. Compare against both reference views and repeat the checks above before replacing the hand-authored entry point.
+- **F2** has passed local export checks. The original commit remains available for comparison during Space validation.
 - **F3–F6** cover simulation and presentation separation, unified actions and events, controller switching and regression checks. Hosting and actual Muse trials come later.
 
 Keep the F1 evidence tied to its original commit. Add subsequent test results with the tested revision, environment, observed outcome and unresolved issues. See [architecture](ARCHITECTURE.md) for the design and [backlog](IMPROVEMENT_PLAN.md) for gameplay work.

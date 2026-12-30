@@ -16,6 +16,35 @@ Open [index.html](index.html) in a browser. No install is required. Alternativel
 | [Development spec](docs/DEV_SPEC.md) | Future host, real Muse decisions, takeover and safety |
 | [Improvement plan](docs/IMPROVEMENT_PLAN.md) | Gameplay and visual backlog |
 
+## Build and verify
+
+The root index.html is a generated standalone file. Play it without Python or internet access. To change it, edit the source, then run these commands from the repository root with Python 3.9+ (standard library only).
+
+```sh
+python tools/build.py
+python tools/build.py --check
+```
+
+The second command verifies the checked-in bytes without modifying them. The builder validates placeholders, image and font signatures, notices and static resource references. No downloads occur during the build.
+
+| Edit | Source |
+| --- | --- |
+| Layout and styling | src/page.html and src/island.css |
+| Map, residents, state and camera | src/world.js |
+| Events, saves, demo decisions and digest | src/events.js |
+| Actions and building | src/interaction.js |
+| Canvas and animation | src/drawing.js |
+| Resident updates | src/movement.js |
+| Input, takeover and inspector | src/controls.js |
+| Startup and frame loop | src/loop.js |
+| Tabs, overlays and drawer | src/shell.js |
+| Atlases and portraits | assets/sprites/ |
+| Embedded typefaces | [Font sources and notices](assets/fonts/README.md) |
+
+The game fragments still share global variables. [tools/build.py](tools/build.py) sets the order, embeds resources and keeps the shell in its own script. Preserve that order until the simulation is separated.
+
+For an optional browser check, use Node 18+ and a local Chrome or Chromium executable. Run `node tools/smoke.cjs "/path/to/chrome"`. The test copies only the export to a temporary directory, disables network access for that tab, uses a separate profile and prints the location of two screenshots. It exercises the [baseline](docs/STATUS.md) using the current game globals. Keep the test aligned when changing those interfaces.
+
 ## Working together
 
 GitHub main is the shared baseline. Before editing, read AGENTS.md and check `git status -sb`. Preserve unfinished work. With a clean checkout, start a focused branch from the latest main, for example:
@@ -25,9 +54,9 @@ git fetch origin
 git switch -c bob/flower-placement origin/main
 ```
 
-1. Use a descriptive branch such as `bob/flower-placement` or `codex/offline-export`. In Muse, use equivalent repository actions. Coordinate who edits index.html before parallel work. It currently contains the game, styles and all sprites.
+1. Use a descriptive branch such as `bob/flower-placement` or `codex/offline-export`. In Muse, use equivalent repository actions. Coordinate edits to shared source files. Rebuild index.html after integrating others' changes. If Python is unavailable, flag the branch for a rebuild before merge.
 2. Update status and decisions alongside relevant changes. Stage only intended files, review the diff and run `git diff --cached --check`. Keep secrets, private trials and personal saves out of Git.
 3. Commit and push with `git push -u origin HEAD`. Open a pull request into main stating what changed, how it was verified, outstanding checks and any save impact. Check for newer work on main before merging. Never overwrite another contributor's changes.
 4. After a gameplay merge, Bob can import the merged index.html into the Muse-Land Space when authorized. Record the tested commit, device and outcome in status. GitHub and the Space are separate copies. Never overwrite newer GitHub changes with a stale Space export.
 
-Keep the single file playable during extraction. Only switch to generated output once the offline export has passed the [migration gates](docs/ARCHITECTURE.md#6-migration-gates).
+Commit the generated file alongside any changed inputs. Resolve conflicts in source first and regenerate the HTML. Record the real Space check before completing the [export migration gate](docs/ARCHITECTURE.md#6-migration-gates).

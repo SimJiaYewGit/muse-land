@@ -1,0 +1,271 @@
+  :root{
+    --bg1:#8fd8e8; --bg2:#7ec850; --panel:#fff8e7; --panel2:#fffdf4; --ink:#3d2c1e; --muted:#7a6a55;
+    --leaf:#3e9b4f; --leaf-d:#2c7a3c; --wood:#9a6a42; --gold:#f2b33d; --line:#e8d9b8;
+    --green:#2e9e5b; --yellow:#d99a16; --red:#d9534f; --grey:#8a8a8a; --chip:#f3e7c8;
+    --shadow:0 5px 0 rgba(61,44,30,.28);
+    --tabbar-h:64px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg1:#12303e; --bg2:#1d4028; --panel:#26352a; --panel2:#2c3f31; --ink:#f2ecd9; --muted:#b9ac8f;
+      --line:#43563f; --chip:#37493a; --shadow:0 10px 28px rgba(0,0,0,.45); }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:"Nunito",system-ui,sans-serif;color:var(--ink);overflow:hidden;
+    background:linear-gradient(180deg,var(--bg1),var(--bg2) 78%);}
+  button{font-family:inherit;cursor:pointer;min-height:40px}
+
+  /* ---------- Full-screen stage ---------- */
+  .stage{position:fixed;inset:0;background:#2e8fb5}
+  .canvaswrap{position:absolute;inset:0;line-height:0}
+  .canvaswrap canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;
+    touch-action:none;outline:none;image-rendering:pixelated}
+  canvas:focus-visible{box-shadow:inset 0 0 0 3px var(--gold)}
+  .pausedTag{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;
+    background:rgba(30,40,30,.35);color:#fff;font-family:"Baloo 2";font-size:2rem;font-weight:800;line-height:1}
+  .pausedTag.show{display:flex}
+
+  /* ---------- Slim HUD ---------- */
+  .hud{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;flex-wrap:wrap;gap:8px;
+    align-items:flex-start;justify-content:space-between;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0;pointer-events:none}
+  .hud>*{pointer-events:auto}
+  .hudgroup{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .hudpill{display:flex;align-items:center;gap:7px;background:color-mix(in srgb,var(--panel) 92%,transparent);
+    border:2.5px solid var(--wood);border-radius:999px;padding:6px 14px;font-weight:900;
+    box-shadow:0 3px 0 rgba(61,44,30,.3);min-height:42px}
+  .hudpill .time{font-family:"Baloo 2";font-size:1.15rem;line-height:1}
+  .hudpill .phase{color:var(--muted);font-size:.78rem;font-weight:800}
+  .seg{display:flex;background:color-mix(in srgb,var(--panel) 92%,transparent);border:2.5px solid var(--wood);
+    border-radius:999px;padding:3px;gap:3px;box-shadow:0 3px 0 rgba(61,44,30,.3)}
+  .seg button{border:0;background:transparent;border-radius:999px;padding:7px 15px;font-weight:900;
+    color:var(--muted);font-size:.9rem;min-height:36px}
+  .seg button.on{background:var(--leaf);color:#fff;box-shadow:0 3px 8px rgba(44,122,60,.4)}
+  .iconbtn{border:2.5px solid var(--wood);background:color-mix(in srgb,var(--panel) 92%,transparent);
+    color:var(--ink);border-radius:999px;box-shadow:0 3px 0 rgba(61,44,30,.3);
+    padding:6px 13px;font-weight:900;font-size:.9rem;min-height:42px}
+  .iconbtn.on{background:#33415e;color:#ffe9a8;border-color:#33415e}
+  .chatbtn{position:relative;border:2.5px solid var(--leaf-d);background:var(--leaf);color:#fff;
+    border-radius:999px;box-shadow:0 3px 0 rgba(61,44,30,.3);width:44px;height:44px;min-height:44px;
+    font-size:1.15rem;line-height:1;padding:0;flex:none}
+  .chatbtn .badge{position:absolute;top:-5px;right:-2px;background:var(--red);color:#fff;border-radius:99px;
+    font-size:.66rem;font-weight:900;min-width:19px;height:19px;line-height:19px;padding:0 5px;text-align:center;
+    border:2px solid #fff8e7}
+  .chatbtn .badge[hidden]{display:none}
+  .toast{position:absolute;top:calc(66px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-8px);
+    z-index:60;background:rgba(61,44,30,.88);color:#fff8e7;font-weight:800;font-size:.88rem;
+    border-radius:999px;padding:8px 18px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+    max-width:92vw;text-align:center;line-height:1.35}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- Bottom tab bar ---------- */
+  .tabbarwrap{position:absolute;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;
+    padding:0 10px max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));pointer-events:none}
+  .tabbar{pointer-events:auto;display:flex;gap:2px;background:color-mix(in srgb,var(--panel) 95%,transparent);
+    border:3px solid var(--wood);border-radius:18px 18px 0 0;border-bottom:0;
+    box-shadow:0 -4px 24px rgba(20,40,25,.28);padding:6px 8px 8px;max-width:640px;width:auto}
+  .tab{position:relative;border:0;background:transparent;border-radius:12px;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 14px 3px;
+    font-weight:900;font-size:.72rem;line-height:1.15;min-height:50px;min-width:64px}
+  .tab .tic{font-size:1.25rem;line-height:1.1}
+  .tab.active,.tab.on{background:var(--leaf);color:#fff;box-shadow:0 3px 8px rgba(44,122,60,.4)}
+  .tab .badge{position:absolute;top:2px;right:8px;background:var(--red);color:#fff;border-radius:99px;
+    font-size:.66rem;font-weight:900;min-width:18px;height:18px;line-height:18px;padding:0 5px;text-align:center}
+  .tab .badge[hidden]{display:none}
+
+  /* ---------- Drawer panels ---------- */
+  .drawer{position:absolute;top:0;right:0;bottom:0;z-index:40;width:min(408px,94vw);
+    background:var(--panel);border-left:3px solid var(--wood);
+    box-shadow:-14px 0 40px rgba(20,40,25,.3);
+    display:none;flex-direction:column}
+  .drawer.open{display:flex;animation:drawerIn .32s cubic-bezier(.32,.9,.35,1)}
+  @keyframes drawerIn{from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}
+  .drawerhead{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:2px dashed var(--line)}
+  .drawerhead h2{font-family:"Press Start 2P",monospace;font-size:.82rem;line-height:1.5;margin:0}
+  .closebtn{border:2px solid var(--wood);background:var(--panel2);color:var(--ink);border-radius:999px;
+    width:40px;height:40px;font-size:1.05rem;font-weight:900;flex:none;box-shadow:0 3px 0 rgba(61,44,30,.25)}
+  .drawerbody{overflow-y:auto;padding:14px 14px calc(var(--tabbar-h) + 26px);
+    display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+  .panel{display:none;flex-direction:column;gap:14px}
+  .panel.show{display:flex}
+  .card{background:var(--panel2);border:2.5px solid var(--wood);border-radius:10px;padding:14px 16px;
+    box-shadow:0 4px 0 rgba(61,44,30,.2)}
+  .card h3{font-family:"Press Start 2P",monospace;font-size:.74rem;line-height:1.55;margin:0 0 4px}
+  .card .sub{font-size:.82rem;color:var(--muted);font-weight:700;margin:0 0 10px;line-height:1.4}
+
+  /* ---------- Build dock & say bar (floating over game) ---------- */
+  .buildbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--tabbar-h) + 14px);
+    z-index:32;display:none;gap:7px;flex-wrap:wrap;align-items:center;justify-content:center;
+    width:min(680px,94vw);background:color-mix(in srgb,var(--panel) 95%,transparent);
+    border:2.5px dashed var(--wood);border-radius:14px;padding:9px 12px;box-shadow:var(--shadow)}
+  .buildbar.show{display:flex}
+  .buildbar .blabel{font-family:"Baloo 2";font-weight:800}
+  .buildbar .bhint{flex-basis:100%;text-align:center;font-size:.78rem;color:var(--muted);font-weight:700;line-height:1.4}
+  .toolbtn{border:2px solid var(--wood);background:var(--panel2);color:var(--ink);border-radius:9px;
+    box-shadow:0 3px 0 rgba(61,44,30,.25);padding:8px 13px;font-weight:900;font-size:.92rem}
+  .toolbtn.on{background:var(--gold);border-color:#c98a1b;color:#3d2c1e}
+  /* Virtual joystick (takeover) */
+  .joystick{position:absolute;left:18px;bottom:calc(var(--tabbar-h) + 20px +
+      max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:34;
+    width:118px;height:118px;border-radius:50%;display:none;touch-action:none;
+    background:rgba(38,53,42,.34);border:2.5px solid rgba(255,248,231,.55);
+    box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 0 0 10px rgba(255,248,231,.10);
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .joystick.show{display:block}
+  .joystick::before,.joystick::after{content:"";position:absolute;background:rgba(255,248,231,.35);border-radius:99px}
+  .joystick::before{left:50%;top:12px;bottom:12px;width:3px;transform:translateX(-50%)}
+  .joystick::after{top:50%;left:12px;right:12px;height:3px;transform:translateY(-50%)}
+  .joyknob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
+    transform:translate(-50%,-50%);pointer-events:none;
+    background:radial-gradient(circle at 35% 30%,#fffdf4,#f3e7c8 70%);
+    border:2.5px solid rgba(154,106,66,.85);box-shadow:0 4px 10px rgba(0,0,0,.35);
+    display:flex;align-items:center;justify-content:center;font-size:1.05rem;line-height:1}
+  .joystick.active{background:rgba(38,53,42,.48)}
+  .joystick.active .joyknob{background:radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 75%)}
+  /* Camera controls (right edge) */
+  .camcontrols{position:absolute;right:12px;top:calc(72px + env(safe-area-inset-top,0px));z-index:33;
+    display:flex;flex-direction:column;gap:7px}
+  .cambtn{width:42px;height:42px;min-height:42px;border-radius:50%;padding:0;line-height:1;
+    border:2.5px solid rgba(154,106,66,.8);background:color-mix(in srgb,var(--panel) 88%,transparent);
+    color:var(--ink);font-size:1.05rem;font-weight:900;box-shadow:0 3px 0 rgba(61,44,30,.3)}
+  .cambtn.on{background:var(--leaf);color:#fff;border-color:var(--leaf-d)}
+  /* Chat popup (top-right, game style) */
+  .chatpop{position:absolute;top:calc(66px + env(safe-area-inset-top,0px));right:12px;z-index:46;
+    width:min(364px,calc(100vw - 24px));display:none;flex-direction:column;
+    background:color-mix(in srgb,var(--panel) 97%,transparent);border:3px solid var(--wood);
+    border-radius:16px;box-shadow:0 14px 36px rgba(20,40,25,.4);overflow:hidden}
+  .chatpop.show{display:flex;animation:chatIn .22s cubic-bezier(.32,.9,.35,1)}
+  @keyframes chatIn{from{transform:translateY(-10px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+  .chathead{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 12px 8px;border-bottom:2px dashed var(--line)}
+  .chathead .ct{font-family:"Baloo 2";font-weight:800;font-size:1.02rem;line-height:1.15}
+  .chathead .cs{color:var(--muted);font-size:.76rem;font-weight:800;line-height:1.3}
+  .chathead .closebtn{width:34px;height:34px;min-height:34px}
+  .chatlog{max-height:min(38dvh,280px);overflow-y:auto;padding:10px 12px;display:flex;
+    flex-direction:column;gap:7px;-webkit-overflow-scrolling:touch}
+  .chatline{font-size:.9rem;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+  .chatline b{font-weight:900}
+  .chatline .cdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  .chatfoot{padding:10px 12px calc(12px + max(env(safe-area-inset-bottom,0px),0px)*0);
+    border-top:2px dashed var(--line)}
+  .saybar{display:flex;gap:8px}
+  .saybar[hidden]{display:none}
+  .saybar input{flex:1;min-width:0;border:2.5px solid var(--wood);border-radius:999px;padding:10px 16px;
+    font-family:inherit;font-weight:700;font-size:1rem;background:var(--panel2);color:var(--ink);min-height:46px}
+  .saybar button{border:2.5px solid var(--leaf-d);border-radius:999px;background:var(--leaf);color:#fff;
+    font-weight:900;padding:10px 16px;flex:none;min-height:46px}
+  .saybar button:disabled,.saybar input:disabled{opacity:.55}
+  .chatnote{font-size:.82rem;color:var(--muted);font-weight:800;line-height:1.45;margin:0 0 9px}
+  .chattake{width:100%;border:2.5px solid var(--leaf-d);border-radius:999px;background:var(--leaf);
+    color:#fff;font-weight:900;padding:10px 16px;min-height:46px}
+
+  /* ---------- Inspector / object overlay cards ---------- */
+  .overlaycard{position:absolute;left:14px;bottom:calc(var(--tabbar-h) + 16px);z-index:36;
+    width:min(308px,calc(100vw - 28px));background:color-mix(in srgb,var(--panel) 96%,transparent);
+    border:3px solid var(--wood);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);
+    display:none;max-height:min(62dvh,520px);overflow-y:auto}
+  .overlaycard.show{display:block}
+  .stage.takeover .overlaycard{bottom:calc(var(--tabbar-h) + 152px)}
+  .overlaycard .closebtn{position:absolute;top:8px;right:8px;width:34px;height:34px;min-height:34px}
+  .insphead{display:flex;align-items:center;gap:11px;padding-right:36px}
+  .inspface{width:56px;height:56px;border-radius:10px;image-rendering:pixelated;flex:none;display:flex;
+    align-items:center;justify-content:center;font-size:1.6rem;border:2.5px solid var(--line);
+    overflow:hidden;background:var(--chip)}
+  .inspface img{width:100%;height:100%;object-fit:cover;object-position:top}
+  .insphead .nm{font-family:"Baloo 2";font-size:1.25rem;font-weight:800;line-height:1.1}
+  .insphead .own{color:var(--muted);font-size:.8rem;font-weight:800}
+  .inspgrid{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.88rem;margin-top:11px;line-height:1.45}
+  .inspgrid dt{color:var(--muted);font-weight:900}
+  .inspgrid dd{margin:0;font-weight:800}
+  .need{display:grid;grid-template-columns:62px 1fr 34px;align-items:center;gap:8px;font-size:.82rem;font-weight:900;margin-top:7px}
+  .needbar{height:10px;background:var(--chip);border-radius:99px;overflow:hidden}
+  .needbar i{display:block;height:100%;border-radius:99px;transition:width .4s}
+  .objdesc{font-size:.9rem;font-weight:700;line-height:1.55;margin:10px 0 0}
+  .objhint{font-size:.8rem;color:var(--muted);font-weight:700;line-height:1.45;margin:8px 0 0}
+
+  /* ---------- Panel contents (tiers, events, policy, digest, log) ---------- */
+  .tiers{display:flex;align-items:stretch;gap:5px;margin:10px 0}
+  .tier{flex:1;text-align:center;background:var(--chip);border-radius:13px;padding:8px 3px;font-size:.72rem;
+    font-weight:900;line-height:1.3;transition:background .3s,color .3s,transform .3s}
+  .tier .ic{font-size:1.15rem;display:block}
+  .tier.lit{background:var(--gold);color:#3d2c1e;transform:translateY(-3px)}
+  .tierarrow{align-self:center;color:var(--muted);font-weight:900}
+  .statusline{font-size:.88rem;font-weight:800;line-height:1.55}
+  .statusline .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  .pollbar{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:6px}
+  .pollbar i{display:block;height:100%;background:var(--leaf);border-radius:99px;width:0%}
+  .pollmeta{font-size:.78rem;color:var(--muted);font-weight:800;margin-top:5px;line-height:1.4}
+  .seg.small{border-width:2px;box-shadow:none;background:var(--chip)}
+  .seg.small button{padding:6px 11px;font-size:.85rem;min-height:34px}
+  .evgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .evbtn{border:2px solid var(--wood);background:var(--panel2);color:var(--ink);border-radius:9px;
+    box-shadow:0 3px 0 rgba(61,44,30,.25);padding:9px 11px;text-align:left;font-weight:900;
+    font-size:.88rem;line-height:1.3}
+  .card .evbtn{background:var(--panel)}
+  .evbtn small{display:block;font-weight:700;color:var(--muted);font-size:.74rem;margin-top:2px}
+  .evbtn:hover:not(:disabled){border-color:var(--leaf)}
+  .evbtn:disabled{opacity:.5;cursor:not-allowed}
+  .evbtn.wide{grid-column:1/-1}
+  .chip{display:inline-block;font-size:.66rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase;
+    border-radius:99px;padding:2px 8px;color:#fff;vertical-align:2px;margin-right:5px}
+  .chip.g{background:var(--green)} .chip.y{background:var(--yellow)} .chip.r{background:var(--red)} .chip.gr{background:var(--grey)}
+  .policyrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px dashed var(--line);
+    font-size:.9rem;line-height:1.45}
+  .policyrow:first-of-type{border-top:0}
+  .policyrow label{display:flex;gap:9px;align-items:flex-start;cursor:pointer;font-weight:800;min-height:36px}
+  .policyrow input[type=checkbox]{width:21px;height:21px;margin-top:1px;accent-color:var(--leaf);flex:none;cursor:pointer}
+  .policyrow .desc{color:var(--muted);font-weight:700;font-size:.82rem}
+  .digestlist,.loglist{display:flex;flex-direction:column;gap:8px}
+  .digestitem,.logitem{background:var(--panel);border:2px solid var(--line);border-radius:9px;
+    padding:9px 12px;font-size:.86rem;line-height:1.5;font-weight:700}
+  .digestitem .when,.logitem .when{color:var(--muted);font-size:.74rem;font-weight:900}
+  .logitem .stages{font-family:ui-monospace,Menlo,monospace;font-size:.76rem;line-height:1.65;
+    margin-top:5px;color:var(--muted);font-weight:700}
+  .logitem .stages b{color:var(--ink)}
+  .empty{color:var(--muted);font-weight:700;font-size:.88rem;line-height:1.5;margin:0}
+  .card.flash{outline:3px solid var(--gold);outline-offset:2px}
+  .clearbtn{border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;
+    padding:6px 14px;font-weight:900;font-size:.85rem;margin-top:10px}
+  .choicegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .hint{font-size:.86rem;color:var(--muted);font-weight:700;line-height:1.55;margin:0}
+  .hint b{color:var(--ink)}
+  .foot{font-size:.8rem;color:var(--muted);font-weight:700;line-height:1.55;margin:0}
+  .setrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pillbtn{border:2px solid var(--wood);background:var(--panel);color:var(--ink);border-radius:999px;
+    box-shadow:0 3px 0 rgba(61,44,30,.3);padding:8px 15px;font-weight:900;font-size:.9rem}
+  .setlabel{font-weight:900;font-size:.88rem}
+
+  /* ---------- Mobile: bottom sheet drawer, compact HUD/tabs ---------- */
+  @media(max-width:720px){
+    .hud{padding:calc(8px + env(safe-area-inset-top,0px)) 8px 0;gap:5px;flex-wrap:nowrap}
+    .hudgroup{gap:5px;flex-wrap:nowrap}
+    .hudpill{padding:4px 9px;min-height:36px;gap:5px;font-size:.85rem;border-width:2px}
+    .hudpill .time{font-size:.98rem}
+    .hudpill .phase{display:none}
+    .seg{padding:2px;border-width:2px}
+    .seg button{padding:5px 9px;font-size:.8rem;min-height:32px}
+    .iconbtn{padding:4px 9px;font-size:.8rem;min-height:36px;border-width:2px}
+    .btnlabel{display:none}
+    .chatbtn{width:40px;height:40px;min-height:40px;font-size:1.05rem}
+    #fsBtn{display:none}
+    .camcontrols{right:8px;top:calc(58px + env(safe-area-inset-top,0px));gap:6px}
+    .cambtn{width:38px;height:38px;min-height:38px;font-size:.95rem}
+    .chatpop{top:calc(56px + env(safe-area-inset-top,0px));right:8px;width:calc(100vw - 16px)}
+    .joystick{left:14px;width:112px;height:112px}
+    .tabbar{width:100%;max-width:none;justify-content:space-between;padding:6px 4px 8px}
+    .tab{min-width:0;flex:1;padding:5px 2px 3px;font-size:.66rem}
+    .drawer{top:auto;left:8px;right:8px;bottom:0;width:auto;max-height:70dvh;
+      border:3px solid var(--wood);border-bottom:0;border-radius:18px 18px 0 0;
+      box-shadow:0 -14px 40px rgba(20,40,25,.3)}
+    @keyframes drawerIn{from{transform:translateY(60px);opacity:0}to{transform:translateY(0);opacity:1}}
+    .drawerhead{padding-top:14px}
+    .evgrid{grid-template-columns:1fr}
+    .choicegrid{grid-template-columns:1fr}
+    .buildbar .bhint{display:none}
+    .toast{top:calc(120px + env(safe-area-inset-top,0px))}
+    .overlaycard{left:8px;right:8px;width:auto}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .toast,.tier{transition:none}.drawer.open,.chatpop.show{animation:none}
+  }
