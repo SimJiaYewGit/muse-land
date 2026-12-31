@@ -8,7 +8,7 @@ const vm = require('node:vm');
 function island(islandSeed = 12345) {
   const world = vm.createContext({ islandSeed });
   vm.runInContext("Math.random = () => { throw Error('unexpected randomness') }; Date = undefined", world);
-  for (const name of ['map', 'navigation', 'world', 'routines', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
+  for (const name of ['map', 'navigation', 'personality', 'world', 'routines', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
     const filename = path.resolve(__dirname, '../src/simulation', name + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf8'), world, { filename });
   }
@@ -61,6 +61,82 @@ test('a seeded minute repeats across frame rates, including chat, building and a
   assert.equal(replay(144), reference);
 });
 
+test('profile validation copies only versioned public data and rejects extra authority',()=>{
+  const w=island();
+  const data=JSON.parse(JSON.stringify(w.bob.profile));
+  const copy=w.publicProfile(data);
+  data.interests[0].affinity=0;
+  assert.equal(copy.interests[0].affinity,1);
+  assert.ok(Object.isFrozen(copy.traits)&&Object.isFrozen(copy.interests[0]));
+  for(const override of [
+    {version:2},{controller:'owner'},{policy:{}},{privateNotes:'x'},
+    {traits:{...data.traits,discipline:NaN}},{traits:{...data.traits,sociability:-1}},
+    {socialStyle:'<script>'},{preferredRoutine:'forever'},{aspirations:['a'.repeat(101)]},
+    {interests:[{label:'food',affinity:2}]},{interests:[{label:'food',affinity:1,spend:true}]},
+    {interests:[{label:'food',affinity:1},{label:' FOOD ',affinity:0}]}
+  ])assert.throws(()=>w.publicProfile({...data,...override}),/Invalid public/);
+  w.bob.profile=w.publicProfile({...data,interests:[{label:'astronomy',affinity:1}]});
+  w.setIslandPeriod('afternoon');
+  assert.equal(w.favoritePlace(w.bob.profile),null);
+  assert.match(w.routineSummary(w.bob),/Explore/);
+  assert.ok(w.interactableById('pond'));
+  assert.equal(w.residentAction(w.bob,'erase',{id:'x'}).reason,'forbidden');
+});
+
+test('same actor, location, needs and random sequence select different outings by profile',()=>{
+  const w=island();
+  const resident=w.bob;
+  Object.assign(resident,{x:408,y:368,needs:{energy:80,social:65,fun:70},targetPlace:null});
+  for(const [profile,expected] of [[w.bob.profile,'pond'],[w.bot.profile,'signpost'],
+      [w.momo.profile,'orchard'],[w.pico.profile,'bridge']]){
+    w.randomState=123;
+    resident.profile=profile;
+    assert.equal(w.routineDestination(resident,'afternoon',true),expected);
+  }
+  resident.needs.energy=10;
+  assert.equal(w.routineDestination(resident,'afternoon',true),'picnic');
+});
+
+test('traits change social initiative, novelty, schedule strength and play independently',()=>{
+  const w=island();
+  const a=w.bob,base=a.profile;
+  const vary=(trait,value)=>{a.profile=w.publicProfile({...base,traits:{...base.traits,[trait]:value}});};
+  const score=(id,first=false)=>w.outingScore(a,w.PLACES.find(p=>p.id===id),'afternoon',first);
+  for(const [trait,id,first] of [['discipline','pond',true],['curiosity','orchard',false],['playfulness','beach',false]]){
+    vary(trait,0);
+    const low=score(id,first);
+    vary(trait,1);
+    assert.ok(score(id,first)>low,trait);
+  }
+  const fresh=score('beach');
+  a.recentPlaces=['beach'];
+  assert.ok(score('beach')<fresh);
+  Object.assign(a,{state:'idle',timer:5,socialCd:0});
+  a.needs.social=40;
+  vary('sociability',0);
+  w.updateAgent(a,0.05,true);
+  assert.equal(a.state,'idle');
+  vary('sociability',1);
+  w.updateAgent(a,0.05,true);
+  assert.equal(a.state,'seek');
+});
+
+test('early and late residents rest at different times and respect sleep boundaries',()=>{
+  const w=island();
+  w.clockMin=21*60;
+  assert.equal(w.islandPeriod(w.bob),'night');
+  assert.equal(w.islandPeriod(w.pico),'evening');
+  run(w,15,4);
+  assert.equal(w.bob.state,'sleep');
+  assert.equal(w.pico.state,'home');
+  w.clockMin=6*60;
+  run(w,1,4);
+  assert.equal(w.bob.period,'morning');
+  assert.equal(w.pico.state,'sleep');
+  assert.equal(w.residentAction(w.pico,'say',{text:'hello'}).reason,'busy');
+  assert.notEqual(w.socialTarget(w.bob),w.pico);
+});
+
 test('one uninterrupted island day visits the square, favourites, homes and sleep',()=>{
   const w=island(42);
   const destinations=()=>Array.from(w.agents,a=>a.targetPlace?.id);
@@ -69,7 +145,7 @@ test('one uninterrupted island day visits the square, favourites, homes and slee
   for(let second=0;second<960;second++){
     run(w,1,4);
     for(const a of w.agents){
-      if(a.period==='afternoon'&&a.state==='activity'&&a.targetPlace?.id===a.routine.favorite)
+      if(a.period==='afternoon'&&a.state==='activity'&&a.targetPlace?.id===w.favoritePlace(a.profile))
         visited.add(a.id);
       if(second===370||second===500){
         assert.equal(a.state,second===370?'home':'sleep',a.id);

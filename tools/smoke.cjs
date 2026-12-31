@@ -169,6 +169,7 @@ async function test() {
       await until("bob.period==='afternoon'");
       await evaluate("canvasTap(bob.x,bob.y-30)");
       await until("inspCard.classList.contains('show') && inspRoutine.textContent.includes('Fishing')");
+      assert.ok(await evaluate("inspRhythm.textContent==='Early bird' && inspInterests.textContent.includes('fishing') && inspGoal.textContent.includes('legendary')"));
       await wait(400);
       const routineShot=await send('Page.captureScreenshot');
       fs.writeFileSync(path.join(dir,'routine.png'),Buffer.from(routineShot.data,'base64'));
@@ -254,6 +255,7 @@ async function test() {
   await until("agents.every(a=>a.state==='sleep')");
   await evaluate("canvasTap(bob.x,bob.y-30)");
   await until("inspState.textContent.includes('Sleeping')");
+  assert.ok(await evaluate("inspCard.scrollWidth<=inspCard.clientWidth && inspGoal.textContent.includes('legendary')"));
   const sleeping=await send('Page.captureScreenshot');
   fs.writeFileSync(path.join(dir,'sleep.png'),Buffer.from(sleeping.data,'base64'));
   await evaluate("dayBtn.click()");

@@ -33,12 +33,14 @@ Choose **Give Bob control**, Watch, Build or Asleep to hand back control. Bob al
 
 Tap a resident to compare **Doing** with **Routine**. Open **Settings → Island clock** to jump between periods. One uninterrupted day takes 16 minutes of active play. Reloading starts at 10 AM. Routines and the clock are session-only.
 
-| Island time | What to look for |
+| Standard island hours | What to look for |
 | --- | --- |
 | 06:00–12:00 | The residents meet around the plaza and fountain, then explore. |
 | 12:00–18:00 | Bob likes fishing, Bot reads notices, Momo visits the orchard and Pico enjoys the bridge. Low energy can prompt a picnic instead. |
-| 18:00–21:00 | Everyone heads to their own doorstep. Autonomous building stops. |
+| 18:00–21:00 | Residents head to their own doorsteps and stop autonomous building for the day. |
 | 21:00–06:00 | Residents sleep and regain energy. Their homes have no interiors yet. |
+
+Tap a resident to see their rhythm, interests and dream. Bob and Momo wake, head home and sleep 30 island minutes early. Pico does so 30 minutes late. Bot follows standard hours. Noon is shared. These are authored [demo profiles](docs/PERSONALITY.md). Dreams are descriptive. The offline simulation weighs interests, traits, company, needs, travel and recent outings when deciding what to do.
 
 Try taking over Bob before jumping to Night. He stays under your control while the others head home. Release him to resume the current routine. The owner's **Asleep** switch separately controls digest behaviour.
 
@@ -56,7 +58,8 @@ The second command verifies the checked-in bytes without modifying them. The bui
 | Edit | Source |
 | --- | --- |
 | Layout and styling | src/page.html and src/island.css |
-| Geography and resident profiles | src/simulation/map.js and world.js |
+| Geography and resident identity | src/simulation/map.js and world.js |
+| Public personality profiles, outing scores and social choices | src/simulation/personality.js |
 | Daily schedule, preferences and needs | src/simulation/routines.js and movement.js |
 | Route planning and protected destinations | src/simulation/navigation.js |
 | Scripted inbox, policy and digest outcomes | src/simulation/events.js |
