@@ -231,6 +231,35 @@ canvas.addEventListener('wheel',function(e){
 
 /* --- Canvas tap / drag-pan / pinch --- */
 var canvasPointers={},dragState=null,pinchState=null,lastTap={t:0,x:0,y:0};
+const activityNames={pond:'Fish',picnic:'Have a snack',signpost:'Read notice',shop:'Buy berry bun for 5 coins'};
+function syncActivityCard(){
+ const card=$('objCard'),id=card.dataset.target;
+ if(!id)return;
+ if(mode==='build'){card.classList.remove('show');return;}
+ const button=$('objAction');
+ const walking=pendingInteract?.target===id;
+ const short=id==='shop'&&coins<5;
+ if(button.disabled!==(walking||short))button.disabled=walking||short;
+ const label=walking?'On the way...':short?'Need '+(5-coins)+' more coins':
+   (mode==='watch'?'Take over & ':'')+activityNames[id];
+ if(button.textContent!==label)button.textContent=label;
+}
+function startActivity(obj){
+ if(mode==='build'||pendingInteract?.target===obj.id)return;
+ if(mode==='watch')setMode('takeover');
+ const result=Math.hypot(bob.x-obj.cx,bob.y-obj.cy)<obj.r+34
+   ?ownerAction('interact',{target:obj.id})
+   :ownerAction('move',{x:obj.stand.x,y:obj.stand.y,target:obj.id});
+ $('objHint').textContent=result.ok?'':'Bob cannot do that right now.';
+ flushEffects();
+ syncActivityCard();
+}
+$('objAction').addEventListener('click',()=>startActivity(interactableById($('objCard').dataset.target)));
+function inspectActivity(obj){
+ objectFlash={obj,until:simTime+2.6};
+ window.__mlShowObject(obj);
+ if(mode==='takeover'&&obj.id!=='shop')startActivity(obj);
+}
 function canvasTap(x,y){
  if(mode==='build'){editTile(x,y,buildTool==='erase');return;}
  var hit=null,hd=1e9;
@@ -238,12 +267,7 @@ function canvasTap(x,y){
  if(hit&&hd<52){selected=hit;refreshInspector(true);if(window.__mlShowInspector)window.__mlShowInspector();return;}
  var obj=nearestInteractable(x,y,1e9);
  if(obj&&Math.hypot(obj.cx-x,obj.cy-y)<obj.r){
-   objectFlash={obj:obj,until:simTime+2.6};
-   if(window.__mlShowObject)window.__mlShowObject(obj);
-   if(mode==='takeover'){
-     if(Math.hypot(bob.x-obj.cx,bob.y-obj.cy)<obj.r+34)ownerAction('interact',{target:obj.id});
-     else ownerAction('move',{x:obj.stand.x,y:obj.stand.y,target:obj.id});
-   }else logSimple(obj.icon,'<b>'+obj.name+'</b> — '+obj.desc);
+   inspectActivity(obj);
    return;
  }
  if(mode==='takeover')ownerAction('move',{x,y});
@@ -311,7 +335,7 @@ canvas.addEventListener('contextmenu',function(e){
 });
 function talkNearest(){
  var obj=nearestInteractable(bob.x,bob.y,118);
- if(obj){objectFlash={obj:obj,until:simTime+2.6};ownerAction('interact',{target:obj.id});return;}
+ if(obj){inspectActivity(obj);return;}
  ownerAction('greet');
 }
 $('sayForm').addEventListener('submit',function(e){

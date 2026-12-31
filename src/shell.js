@@ -64,9 +64,9 @@
     $('objFace').textContent=obj.icon;
     $('objName').textContent=obj.name.charAt(0).toUpperCase()+obj.name.slice(1);
     $('objDesc').textContent=obj.desc;
-    $('objHint').textContent=(typeof mode!=='undefined'&&mode==='takeover')
-      ?'Bob is heading over — or press E when close to use it.'
-      :'Take over Bob (top bar) and click it, or press E nearby, to use it. Residents also use it on their own.';
+    $('objCard').dataset.target=obj.id;
+    $('objHint').textContent='';
+    syncActivityCard();
     $('objCard').classList.add('show');
   };
   $('inspClose').addEventListener('click',function(){$('inspCard').classList.remove('show');});

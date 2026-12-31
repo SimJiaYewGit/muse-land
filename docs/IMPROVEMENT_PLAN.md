@@ -32,7 +32,8 @@ Decided 2026-12-30 by Sim:
 ## Improvement backlog (pick a few per day)
 ### Gameplay / life
 - [x] v0.1 autonomous wander/chat, takeover, event/policy/digest system
-- [ ] Object interactions: fish at pond, sit at picnic, read sign, shop
+- [x] Object interactions from Watch and Takeover — fish, picnic snack, read notices and buy a berry bun
+- [ ] Add a seated picnic pose
 - [x] Build mode basics, including a saved flower on open grass
 - [ ] Verify removal and other tools, then extend furniture and Muse permissions
 - [ ] Muse-created things: Bob/Bot autonomously place/decorate, leave gifts/notes

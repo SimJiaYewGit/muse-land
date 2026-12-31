@@ -127,6 +127,10 @@ async function test() {
       fs.writeFileSync(path.join(dir,'reply.png'),Buffer.from(reply.data,'base64'));
       assert.ok(await evaluate("sayInput.value='Thanks, no coins please'; sayBtn.click(); !pendingEvent && coins===30 && chatLog.textContent.includes('Bob · Sim')"));
       assert.ok(await evaluate("chatClose.click(); releaseControl.click(); mode==='watch' && ownerDock.hidden"));
+      assert.ok(await evaluate("inspectActivity(interactableById('shop')); objAction.textContent.includes('5 coins') && coins===30"));
+      const card = await send('Page.captureScreenshot');
+      fs.writeFileSync(path.join(dir,'activity.png'),Buffer.from(card.data,'base64'));
+      await evaluate('objClose.click()');
     }
     console.log('Offline Watch and fonts passed', width);
   }
@@ -164,6 +168,18 @@ async function test() {
   await until("!pendingEvent && digestItems.some(d => d.text.includes('picnic'))");
   assert.equal(await evaluate("recentEvents().filter(e=>e.type==='ScenarioResolved').length"), 1);
   assert.ok(await evaluate("modeTake.click(); advanceControlTime(30001); flushEffects(); mode==='watch' && ownerDock.hidden && !joystick.classList.contains('show')"));
+  assert.ok(await evaluate("inspectActivity(interactableById('signpost')); objAction.click(); mode==='takeover'"));
+  await until("objHint.textContent.includes('Notice board')");
+  const notice = await send('Page.captureScreenshot');
+  fs.writeFileSync(path.join(dir,'notice.png'),Buffer.from(notice.data,'base64'));
+  assert.ok(await evaluate("const balance=coins; inspectActivity(interactableById('shop')); !pendingInteract && coins===balance"));
+  await evaluate('objAction.click()');
+  await until("objHint.textContent.includes('berry bun') && coins===balance-5");
+  assert.ok(await evaluate("talkNearest(); coins===balance-5"));
+  for (const id of ['picnic','pond']) {
+    await evaluate("inspectActivity(interactableById('"+id+"'))");
+    await until("!pendingInteract && objHint.textContent.length>0 && recentEvents().some(e=>e.controller==='owner' && e.type==='ObjectInteracted' && e.target==='"+id+"')");
+  }
   assert.ok(await evaluate("modeTake.click(); asleepBtn.click(); mode==='watch' && asleep && ownerDock.hidden"));
   assert.deepEqual(failures, []);
   console.log('Gameplay, manual reply, release, expiry and sleep passed. No external requests or script errors.');
