@@ -1,5 +1,13 @@
 # Muse-Land implementation status
 
+## G1 · World integrity · 2026-12-31
+
+Build `c2b0504` checks access for both resident and owner placements. Solid objects cannot cover a resident, spawn, active destination, entrance or activity stand, occupy the bridge, or cut off the last mapped route to the plaza. Walkers detour around obstacles and replan when a solid decoration appears. Bot starts on open ground west of Pico's house. An unsuccessful scripted approach now closes after 14 simulation seconds without teleporting Bot or deciding on a question.
+
+The standalone export check and all 30 headless tests passed, including routes from each spawn, enclosing walls, gift detours, ownership, timeout and older obstructions. Offline Windows Chrome with GPU disabled passed the protected fishing spot check, build/reload/erase, takeover, held reply and four activities. Desktop placement feedback and portrait touch layout were inspected. Five-second Watch samples at 390 × 844 and 1440 × 900 each averaged 60 FPS with a 16.7 ms p95 frame interval and no gaps above 50 ms. P95 synchronous work was 1.1 ms and 1.3 ms respectively.
+
+The half-tile planner may miss very narrow gaps. Existing saves and permissions are unchanged. Existing obstructions can be erased. A portrait Build message can briefly overlap chat bubbles. The last Space import Bob reported was `35a729d`. G1 has not been tested inside Muse or on a physical phone.
+
 ## Build tools · 2026-12-31
 
 Build `cd90a0c` highlights removable base tiles and limits erase to the chosen tile. Secondary clicks no longer trigger placement on release. Rapid taps in Build leave the camera in place. The save format and resident permissions are unchanged.
@@ -84,7 +92,8 @@ Code also contains object interactions, autonomous decoration, zoom, camera foll
 
 ## Next checks and milestones
 
-- **Muse Space check pending.** Record the source commit, import method, device, viewport, touch controls, chat, build, save/reopen and scripted digest outcome on a real phone. Portrait emulation covers layout only. Confirm the offline asset restrictions before changing export behaviour.
+- **Physical phone check pending.** Record the source commit, import method, device, viewport, pinch and pan gestures, chat, build, save/reopen and scripted digest outcome. Portrait emulation covers layout and selected inputs only.
+- After G1 review, start G2 daily routines in the [roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap). Bob's visual pass can run in parallel.
 - **F6** completed local regression and performance checks. Hosting and actual Muse trials come later.
 
 Keep the F1 evidence tied to its original commit. Add subsequent test results with the tested revision, environment, observed outcome and unresolved issues. See [architecture](ARCHITECTURE.md) for the design and [backlog](IMPROVEMENT_PLAN.md) for gameplay work.

@@ -10,6 +10,8 @@ In Watch, tap the pond, picnic blanket, signpost or shop, then use the activity 
 
 In Build, select a flower, tree, sign, lamp or gift box and tap a tile to place it. Choose Erase to highlight the base of each decoration, then tap the highlighted tile. On desktop you can also right-click its base. Quick taps stay in Build without recentering the camera. Placement and removal save automatically in this browser.
 
+Solid decorations must leave residents, entrances, the bridge and activity routes accessible. Flowers allow walking. If an older save already blocks a destination, remove the obstruction with Erase. New placements preserve access without changing existing saves.
+
 ## Start here
 
 | File | Purpose |
@@ -19,7 +21,7 @@ In Build, select a flower, tree, sign, lamp or gift box and tap a tile to place 
 | [Status](docs/STATUS.md) | What works, screenshots, outstanding checks and next phase |
 | [Architecture](docs/ARCHITECTURE.md) | Target modules, commands, coordinates and migration gates |
 | [Development spec](docs/DEV_SPEC.md) | Future host, real Muse decisions, takeover and safety |
-| [Improvement plan](docs/IMPROVEMENT_PLAN.md) | Gameplay and visual backlog |
+| [Gameplay roadmap](docs/IMPROVEMENT_PLAN.md#gameplay-roadmap) | G1–G5 milestones, responsibilities and visual backlog |
 
 ## Play as Bob
 
@@ -42,6 +44,7 @@ The second command verifies the checked-in bytes without modifying them. The bui
 | --- | --- |
 | Layout and styling | src/page.html and src/island.css |
 | Geography, resident data and routines | src/simulation/map.js and world.js |
+| Route planning and protected destinations | src/simulation/navigation.js |
 | Scripted inbox, policy and digest outcomes | src/simulation/events.js |
 | Command queue, permissions and event history | src/simulation/actions.js |
 | Controller state, timeouts and handoff | src/simulation/control.js |

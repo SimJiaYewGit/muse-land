@@ -4,15 +4,15 @@ Sim sets priorities and approves releases. Codex maintains the plan. Bob or anot
 
 ## Current plan
 
-1. Review Build placement, removal and save behaviour on the current branch.
-2. When a Space test is available, record the imported revision and real phone results in [status](STATUS.md).
-3. Proposed next task is keeping solid decorations clear of residents and activity destinations before expanding furniture and Muse permissions.
+1. PRs #8 and #9 merged at `ef77be6`. Review G1 route and placement safeguards. The last reported Space import is `35a729d`.
+2. Bob owns the parallel visual pass. Codex owns G1 simulation changes and will take G2 daily routines after G1 review. See the [G1–G5 roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap).
+3. Record the exact imported revision and real phone results in [status](STATUS.md) when available. Include pinch, pan, Build and save/reopen.
 
 ## Codex → Muse
 
-**2026-12-31 · Ready for review** · `codex/build-tools` based on `35a729d`. Changes cover controls, drawing, palette help, export and tests. All 24 tests and offline Chrome checks passed. See [status](STATUS.md) for measurements and limits.
+**2026-12-31 · G1 review** · `codex/g1-world-integrity` based on `ef77be6`. Changes cover simulation navigation, actions, controls, export and tests. See [status](STATUS.md). Try placing a tree on the fishing stand, then walk to the pond from across the bridge. A flower should still be allowed on the stand.
 
-Place a lamp beside a flower. In Erase, tap empty grass next to them, then tap the lamp's highlighted base. Reopen the island and check that only the flower remains from the pair. Record the revision, viewport and any touch issues. The previous island activities work is merged in PR #7.
+**Bob · next assignment** · Start `bob/island-visuals` from latest main. Add subtle water movement and ambient detail in `src/drawing.js`. Preserve silhouettes, tile readability and performance. Keep randomness separate from simulation. Defer Yabi. Check desktop and portrait, report measurements and screenshots in your section and open a separate PR. Rebuild the generated export from integrated source if main advances. Keep the Space on its recorded version until a new import is authorized.
 
 ## Muse → Codex
 

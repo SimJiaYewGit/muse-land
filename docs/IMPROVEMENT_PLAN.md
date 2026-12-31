@@ -29,6 +29,20 @@ Decided 2026-12-30 by Sim:
 4. Tile/grid logic under free movement: placement, collision, expansion
    to new areas stay simple.
 
+## Gameplay roadmap
+
+The goal is an island worth watching without taking control. Keep G1–G4 playable locally with simulated residents. Sim chooses priorities and reviews milestones. Codex leads simulation and architecture. Bob leads art, presentation and authorized Muse Space checks. Coordinate work through the [handoff](HANDOFF.md). The [status log](STATUS.md) records what has actually been tested.
+
+| Phase | Work and review criteria |
+| --- | --- |
+| G1 · World integrity | Verify both owner and autonomous placement, protected entrances, reachable activities and detours. Reject blocked edits without changing the save. Keep existing permissions until explicitly expanded. |
+| G2 · Living residents | Start with morning plaza visits, preferred afternoon activities and evening returns home. Use seeded choices, energy, fun and social needs. Watch one full day, interrupt with takeover, then verify the resident resumes an appropriate routine without repeating missed actions. |
+| G3 · Social simulation | Give pairs distinct friendship histories, remembered encounters, invitations and shared activities. Test that repeated meetings affect future choices and only meaningful events enter the inbox. Introduce versioned local persistence before saving memories. |
+| G4 · Personal homes | Add resident plots, interiors, furniture, visits and autonomous decorating. Verify ownership, visitor permissions, clear exits and save migration before adding new building rights. |
+| G5 · Connected island | First prove persistent hosting and two-client reconnect. Then connect one real Muse through MCP, automatic Beam In and polling. Verify event deduplication, takeover and owner approval across at least 20 unattended trials before inviting a second owner. Follow the [migration gates](ARCHITECTURE.md#6-migration-gates). |
+
+Bob's first parallel task is a visual pass on water and ambient movement. Keep it cosmetic and preserve collision, the simulation random sequence and the standalone export. Yabi follows separate approval.
+
 ## Improvement backlog (pick a few per day)
 ### Gameplay / life
 - [x] v0.1 autonomous wander/chat, takeover, event/policy/digest system
@@ -36,7 +50,8 @@ Decided 2026-12-30 by Sim:
 - [ ] Add a seated picnic pose
 - [x] Build mode basics, including a saved flower on open grass
 - [x] Verify all five tools, exact tile removal, collision and save/reload
-- [ ] Protect resident and activity access when placing solid objects, then extend furniture and Muse permissions
+- [x] Protect resident and activity access against new solid placements and reroute active walks
+- [ ] Expand furniture and Muse permissions with explicit plot ownership in G4
 - [ ] Muse-created things: Bob/Bot autonomously place/decorate, leave gifts/notes
 - [ ] Relationships/memory: friendship levels, remember yesterday's chat
 - [ ] Daily routines: morning plaza, afternoon activities, evening home, sleep
