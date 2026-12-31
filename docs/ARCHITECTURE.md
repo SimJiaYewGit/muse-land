@@ -130,7 +130,7 @@ Before accepting a solid object, check the bridge, current resident positions, s
 
 ### Local daily routines
 
-G2 evaluates one current period from the simulation clock. Profiles supply a home, meeting point, favourite and alternatives. The routine planner submits movement through the existing resident command path. Low energy prioritises a snack. Idle residents can seek company or revisit their favourite when bored. Other outings use the seeded simulation sequence. Travel drains energy faster than standing still.
+G2 evaluates the current period from the simulation clock. The local roster supplies a home and meeting point. G2.5 derives preferences from the [public profile](PERSONALITY.md). Profile data has no ability to bind identity, change policy or submit commands. The routine planner submits movement through the existing resident command path. Low energy prioritises a snack. Idle residents can seek company or revisit their favourite when bored. Travel drains energy faster than standing still.
 
 Control, scripted decisions, locked events and conversations take priority over replanning. The next free tick evaluates the current period without enqueuing missed visits. Evening and night use the existing doorstep coordinates. Ambient building stops during those periods. Simulated events remain explicitly triggerable. Resident sleep is separate from owner availability and digest policy.
 

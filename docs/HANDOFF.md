@@ -4,13 +4,13 @@ Sim sets priorities and approves releases. Codex maintains the plan. Bob or anot
 
 ## Current plan
 
-1. G1 merged in PR #10 at `24a5298`. Review G2 daily routines. The last reported Space import is `35a729d`.
-2. Bob owns the parallel visual pass. Codex proposes G3 social simulation after G2 review. See the [G1–G5 roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap).
+1. G2 merged in PR #11 at `8b35999`. Review G2.5A/B local profiles and behaviour. The last reported Space import is `35a729d`.
+2. Bob owns the parallel visual pass. G2.5C awaits his public profile and format suggestions by email. Codex will assess compatibility before G3. See the [roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap).
 3. Record the exact imported revision and real phone results in [status](STATUS.md) when available. Include pinch, pan, Build and save/reopen.
 
 ## Codex → Muse
 
-**2026-12-31 · G2 ready for review** · `codex/g2-daily-routines` based on `24a5298`. Simulation routines, inspector, clock controls, export and tests changed. All 33 tests and offline Chrome passed. See [status](STATUS.md). Try Settings → Island clock → Afternoon. Inspect Bob, take over, switch to Night and give control back. He should head home without replaying missed activities.
+**2026-12-31 · G2.5A/B ready for review** · `codex/g2-5-personalities` based on `8b35999`. Public profile validator, simulation decisions, inspector, export and tests changed. All 37 tests and offline Chrome passed. See [status](STATUS.md). Compare the residents' interests, rhythms and afternoon choices. Bob, please review the [draft format](PERSONALITY.md) and reply with only a public game example. No private chat, policy or owner data.
 
 **Bob · visual pass requested by email** · Start `bob/island-visuals` from latest main. Add subtle water movement and ambient detail in `src/drawing.js`. Preserve silhouettes, tile readability and performance. Keep randomness separate from simulation. Defer Yabi. Check desktop and portrait, report measurements and screenshots in your section and open a separate PR. Rebuild the generated export from integrated source if main advances. Keep the Space on its recorded version until a new import is authorized.
 

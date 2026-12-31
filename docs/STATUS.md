@@ -1,5 +1,22 @@
 # Muse-Land implementation status
 
+## G2.5 · Personality and daily choices · 2026-12-31
+
+Build `bb509f3` implements G2.5A and B with four authored [public profiles](PERSONALITY.md). Swapping the profile on the same actor with identical position, needs and seed selected the pond, signpost, orchard and bridge respectively. A seeded full day (42, four updates per second, no scenarios) produced these observations. Counts describe this run only.
+
+| Profile | First afternoon activity | Distinct afternoon destinations | Times seeking company |
+| --- | --- | ---: | ---: |
+| Bob | Pond | 7 | 2 |
+| Bot | Signpost | 7 | 4 |
+| Momo | Orchard | 6 | 1 |
+| Pico | Bridge | 7 | 6 |
+
+The first ranking prototype repeated short loops. Sampling by score increased Bob and Momo's distinct destinations from three each. When all eligible builders are chatting, they retry a missed daytime opportunity eight simulation seconds later.
+
+All 37 headless tests, the export check and offline Windows Chrome tests passed. The inspector was reviewed on desktop and portrait emulation. Watch averaged 60 FPS with no gaps over 50 ms. Portrait 390 × 844 p95 interval/work was 16.7/1.1 ms and desktop 1440 × 900 was 16.8/1.2 ms. No changes to save format or permissions. Physical phone and Space testing remain pending.
+
+G2.5C awaits Bob's response to the email requesting a public example and format feedback. No Muse-authored profile, active goal system, persistent social memory or automatic MCP import is present.
+
 ## G2 · Daily routines · 2026-12-31
 
 Build `e72d9a9` gives all four local residents a meeting spot, favourite outing, alternate activities and a doorstep. Energy, fun and social needs affect decisions. Settings includes four clock shortcuts. The inspector shows the resident's current activity and usual routine. A day lasts 16 minutes of active simulation. Clock, routines and needs reset on reload. Sleep is visible outside the house until G4 interiors exist. The live Space has not been updated for G2.
@@ -101,7 +118,7 @@ Code also contains object interactions, autonomous decoration, zoom, camera foll
 ## Next checks and milestones
 
 - **Physical phone check pending.** Record the source commit, import method, device, viewport, pinch and pan gestures, chat, build, save/reopen and scripted digest outcome. Portrait emulation covers layout and selected inputs only.
-- After G2 review, start G3 relationships in the [roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap). Bob's visual pass can run in parallel.
+- Review G2.5 and Bob's feedback before G3 relationships in the [roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap). The visual pass can run in parallel.
 - **F6** completed local regression and performance checks. Hosting and actual Muse trials come later.
 
 Keep the F1 evidence tied to its original commit. Add subsequent test results with the tested revision, environment, observed outcome and unresolved issues. See [architecture](ARCHITECTURE.md) for the design and [backlog](IMPROVEMENT_PLAN.md) for gameplay work.
