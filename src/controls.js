@@ -10,11 +10,8 @@ function sendSteering(){
 }
 function editTile(x,y,erase){
  if(erase){
-   const best=placedObjects.reduce((nearest,o)=>{
-     const distance=Math.hypot(o.x-x,o.y-y);
-     return distance<nearest.distance?{distance,id:o.id}:nearest;
-   },{distance:52,id:''});
-   ownerAction('erase',{id:best.id});
+   const target=placedObjects.find(o=>o.x===snapTile(x)&&o.y===snapTile(y));
+   ownerAction('erase',{id:target?.id});
  }else{
    ownerAction('place',{type:buildTool,column:tileIndex(x),row:tileIndex(y)});
  }
@@ -273,6 +270,7 @@ function canvasTap(x,y){
  if(mode==='takeover')ownerAction('move',{x,y});
 }
 canvas.addEventListener('pointerdown',function(e){
+ if(e.button!==0)return; // Secondary clicks are handled only by contextmenu.
  canvasPointers[e.pointerId]={x:e.clientX,y:e.clientY};
  try{canvas.setPointerCapture(e.pointerId);}catch(err){}
  var ids=Object.keys(canvasPointers);
@@ -315,10 +313,10 @@ function canvasPointerEnd(e,cancelled){
    var wasDrag=dragState.moved;dragState=null;
    if(!cancelled&&!wasDrag){
      var now=performance.now();
-     if(now-lastTap.t<360&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<44){
+     if(mode!=='build'&&now-lastTap.t<360&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<44){
        lastTap={t:0,x:0,y:0};recenterCamera();return;
      }
-     lastTap={t:now,x:e.clientX,y:e.clientY};
+     lastTap={t:mode==='build'?0:now,x:e.clientX,y:e.clientY};
      var w=screenToWorld(e.clientX,e.clientY);
      canvasTap(w.x,w.y);
    }
@@ -327,11 +325,11 @@ function canvasPointerEnd(e,cancelled){
 canvas.addEventListener('pointerup',function(e){canvasPointerEnd(e,false);});
 canvas.addEventListener('pointercancel',function(e){canvasPointerEnd(e,true);});
 canvas.addEventListener('pointerleave',function(){hoverPos=null;});
-canvas.addEventListener('dblclick',function(e){e.preventDefault();recenterCamera();});
+canvas.addEventListener('dblclick',function(e){e.preventDefault();if(mode!=='build')recenterCamera();});
 canvas.addEventListener('contextmenu',function(e){
  e.preventDefault();
  var w=screenToWorld(e.clientX,e.clientY);
- if(mode==='build')editTile(w.x,w.y,true);
+ if(mode==='build'&&e.button===2&&e.pointerType!=='touch')editTile(w.x,w.y,true);
 });
 function talkNearest(){
  var obj=nearestInteractable(bob.x,bob.y,118);

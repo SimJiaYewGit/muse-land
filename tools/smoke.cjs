@@ -53,6 +53,26 @@ async function evaluate(expression) {
   return response.result.value;
 }
 
+async function buildClick(x,y,button='left'){
+  const point=await evaluate(`({x:canvas.getBoundingClientRect().left+viewW/2+(${x}-cam.x)*cam.zoom,
+    y:canvas.getBoundingClientRect().top+viewH/2+(${y}-cam.y)*cam.zoom})`);
+  if(button==='touch'){
+    await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+    await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else{
+    for(const type of ['mousePressed','mouseReleased'])
+      await send('Input.dispatchMouseEvent',{type,button,clickCount:1,...point});
+  }
+}
+async function selectTool(tool){
+  await evaluate(`document.querySelector('[data-tool="${tool}"]').click()`);
+}
+async function captureBuild(width){
+  await wait(100);
+  const shot=await send('Page.captureScreenshot');
+  fs.writeFileSync(path.join(dir,'erase-'+width+'.png'),Buffer.from(shot.data,'base64'));
+}
+
 async function until(expression) {
   for (let i = 0; i < 160; i++) {
     if (await evaluate(expression)) return;
@@ -131,6 +151,15 @@ async function test() {
       const card = await send('Page.captureScreenshot');
       fs.writeFileSync(path.join(dir,'activity.png'),Buffer.from(card.data,'base64'));
       await evaluate('objClose.click()');
+      await evaluate('modeBuild.click()');
+      await selectTool('lamp');
+      await buildClick(464,464,'touch');
+      await until("placedObjects[0]?.type==='lamp'");
+      await selectTool('erase');
+      await captureBuild(width);
+      await buildClick(464,464,'touch');
+      await until('placedObjects.length===0');
+      await evaluate('flushEffects(); modeWatch.click()');
     }
     console.log('Offline Watch and fonts passed', width);
   }
@@ -148,16 +177,35 @@ async function test() {
   assert.equal(await evaluate("recentEvents().filter(e=>e.type==='ObjectPlaced').length"), 1);
   assert.ok(await evaluate("logList.textContent.includes('already occupied')"));
   assert.ok(await evaluate("recentEvents().some(e=>e.type==='ResidentSpoke' && e.controller==='owner')"));
+  const garden=[['flower',464,464],['tree',400,464],['sign',432,464],['lamp',496,464],['gift',528,464]];
+  const objects='placedObjects.map(o => [o.type,o.x,o.y])';
+  for(const [tool,x,y] of garden.slice(1)){
+    await selectTool(tool);
+    await buildClick(x,y);
+  }
+  assert.deepEqual(await evaluate(objects),garden);
+  await selectTool('erase');
+  await buildClick(464,496);
+  assert.deepEqual(await evaluate(objects),garden,'Empty tile must not erase a neighbour');
+  await captureBuild(1440);
+  await evaluate('flushEffects()');
   const time = await evaluate('performance.timeOrigin');
   // Finish the outgoing session before installing an F2-format save for the next one.
   await evaluate("pauseBtn.click(); flushEffects(); const saved=JSON.parse(localStorage.getItem(SAVE_KEY)); saved.polGift=false; saved.polAvail=true; saved.coins=73; saved.choice='fishing'; saved.digest=[{tier:'g',text:'Saved note',when:'10:00'}]; localStorage.setItem(SAVE_KEY,JSON.stringify(saved))");
   await send('Page.reload');
   await until("performance.timeOrigin !== " + time + " && typeof mode === 'string' && mode === 'watch'");
-  assert.deepEqual(await evaluate('placedObjects.map(o => [o.type,o.x,o.y])'), [['flower', 464, 464]]);
+  assert.deepEqual(await evaluate(objects),garden);
   assert.deepEqual(await evaluate('[policy.gift,policy.availability,polGift.checked,polAvail.checked,coins]'), [false,true,false,true,73]);
   assert.deepEqual(await evaluate('[day2Choice,digestItems[0].text]'), ['fishing','Saved note']);
-  assert.equal(await evaluate("editTile(464,464,true); placedObjects.length"), 1);
-  assert.equal(await evaluate("modeBuild.click(); editTile(464,464,true); flushEffects(); modeWatch.click(); placedObjects.length"), 0);
+  assert.equal(await evaluate("editTile(464,464,true); placedObjects.length"), garden.length);
+  await evaluate('modeBuild.click()');
+  await selectTool('tree');
+  await buildClick(464,464,'right');
+  assert.deepEqual(await evaluate(objects),garden.slice(1),'Right-click must only erase');
+  await selectTool('erase');
+  for(const [,x,y] of garden.slice(1))await buildClick(x,y);
+  assert.equal(await evaluate("flushEffects(); modeWatch.click(); placedObjects.length"), 0);
+  assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(SAVE_KEY)).placed"),[]);
   assert.ok(await evaluate("const rect=canvas.getBoundingClientRect(); const target=screenToWorld(rect.left+135,rect.top+220); zoomAt(1.1,rect.left+135,rect.top+220); dist(target,screenToWorld(rect.left+135,rect.top+220))<1e-6"));
   await evaluate("pauseBtn.click()");
   const pausedTime = await evaluate('simTime');

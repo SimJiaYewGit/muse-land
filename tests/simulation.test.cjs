@@ -210,13 +210,34 @@ test('reject forged authority, bad inputs, remote edits and wrong modes without 
   assert.equal(w.coins,30);
 });
 
+test('all five tools place and erase once, restoring tile collision', () => {
+  const w=island();
+  w.changeControl('build');
+  const owner=w.bindController(w.bob,'owner');
+  for(const type of ['flower','tree','sign','lamp','gift']){
+    const place=w.dispatchAction(owner,'place',{...flower,type});
+    assert.ok(place.ok,type);
+    const {objectId:id,x,y}=place.event;
+    assert.equal(w.walkable(x,y),type==='flower',type);
+    const key='erase-'+type;
+    const erased=w.dispatchAction(owner,'erase',{id},key);
+    assert.equal(erased.event.item,type);
+    assert.equal(w.dispatchAction(owner,'erase',{id},key),erased);
+    assert.equal(w.placedObjects.length,0);
+    assert.ok(w.walkable(x,y));
+  }
+  assert.equal(w.recentEvents().filter(e=>e.type==='ObjectRemoved').length,5);
+});
+
 test('erasing a specific object cannot erase a replacement or edit in Watch', () => {
   const w=island();
   w.changeControl('build');
   const id=w.ownerAction('place',flower).event.objectId;
+  const oldOwner=w.bindController(w.bob,'owner');
   w.changeControl('watch');
   assert.equal(w.ownerAction('erase',{id}).reason,'forbidden');
   w.changeControl('build');
+  assert.equal(w.dispatchAction(oldOwner,'erase',{id}).reason,'stale');
   assert.equal(w.ownerAction('erase',{id}).event.type,'ObjectRemoved');
   const replacement=w.ownerAction('place',flower).event.objectId;
   assert.equal(w.ownerAction('erase',{id}).reason,'missing');
