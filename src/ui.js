@@ -122,10 +122,14 @@ function flushEffects(){
      case 'status': refreshStatus();break;
      case 'buttons': setEvButtons(...args);break;
      case 'digest': renderDigest();break;
+     case 'activity':
+       if($('objCard').dataset.target===args[0])$('objHint').textContent=args[1];
+       break;
      case 'save': saveState();break;
      default: throw new Error('Unknown island effect: '+type);
    }
  }
+ if($('objCard').classList.contains('show'))syncActivityCard();
 }
 function showBuildEvent(event){
  const item=TOOL_NAMES[event.item];

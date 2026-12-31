@@ -61,6 +61,17 @@ test('a seeded minute repeats across frame rates, including chat, building and a
   assert.equal(replay(144), reference);
 });
 
+test('every activity has a walkable destination within interaction range', () => {
+  const w = island();
+  w.changeControl('takeover');
+  for (const target of ['pond','picnic','signpost','shop']) {
+    const {x,y} = w.interactableById(target).stand;
+    assert.ok(w.walkable(x,y),target);
+    Object.assign(w.bob,{x,y});
+    assert.ok(w.ownerAction('interact',{target}).ok,target);
+  }
+});
+
 test('tile boundaries, bridge and shop footprint', () => {
   const w = island();
   assert.equal(w.snapTile(31.9), 16);

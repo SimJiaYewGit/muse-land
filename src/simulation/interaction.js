@@ -40,6 +40,7 @@ function performInteract(a,obj,byOwner){
      :pick(['Just browsing! (Spending needs Sim’s okay.)','Ooh, shiny. Window-shopping only.','The shopkeeper nods approvingly.']);
  }
  a.stateLabel=label;say(a,line,4.2);
+ if(byOwner)emitEffect('activity',obj.id,line);
  if(byOwner||a.id==='bob'||a.id==='bot')
    emitEffect('log',obj.icon,(byOwner?'Sim (as Bob)':a.name)+' → <b>'+obj.name+'</b>: '+line.replace(/</g,'&lt;'));
 }

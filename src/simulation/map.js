@@ -37,8 +37,8 @@ var PLACES=[
 ];
 /* The interact command resolves these IDs before applying an activity. */
 var INTERACTABLES=[
- {id:'pond',name:'the pond',icon:'🎣',cx:738,cy:452,r:86,stand:{x:640,y:466},face:{x:738,y:452},
-  desc:'Fish here — press E nearby, or click it while controlling Bob.'},
+ {id:'pond',name:'the pond',icon:'🎣',cx:738,cy:452,r:86,stand:{x:624,y:466},face:{x:738,y:452},
+  desc:'Cast from the shore. Each catch earns 3 coins for the island fund.'},
  {id:'picnic',name:'the picnic blanket',icon:'🧺',cx:352,cy:492,r:58,stand:{x:352,y:536},face:{x:352,y:492},
   desc:'Sit and snack. Restores energy.'},
  {id:'signpost',name:'the signpost',icon:'🪧',cx:612,cy:300,r:44,stand:{x:596,y:330},face:{x:612,y:296},
