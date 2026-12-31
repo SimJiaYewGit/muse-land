@@ -48,12 +48,13 @@ var INTERACTABLES=[
 ];
 var placedObjects=[];   // {id,type,x,y,by} — build mode + autonomous building
 function insideIsland(x,y){var dx=(x-480)/448,dy=(y-322)/288;return dx*dx+dy*dy<=1;}
+function onBridge(x,y){return x>646&&x<704&&y>236&&y<280;}
 function inWater(x,y){
  var pdx=(x-738)/104,pdy=(y-452)/60; if(pdx*pdx+pdy*pdy<1)return true;      // pond
- if(x>646&&x<704&&y>30&&y<400&&!(y>236&&y<280))return true;               // river (bridge gap)
+ if(x>646&&x<704&&y>30&&y<400&&!onBridge(x,y))return true;
  return false;
 }
-function walkable(x,y){
+function terrainOpen(x,y){
  if(!inMap(x,y))return false;
  if(!insideIsland(x,y))return false;
  if(x<58||x>902||y<58||y>598)return false;
@@ -62,7 +63,10 @@ function walkable(x,y){
    if(x>h.x-56&&x<h.x+56&&y>h.y-72&&y<h.y+6)return false;}
  if(Math.hypot(x-482,y-322)<40)return false; // fountain
  if(x>252&&x<348&&y>348&&y<416)return false; // shop stall
- for(var j=0;j<placedObjects.length;j++){var o=placedObjects[j];
-   if(o.type!=='flower'&&Math.hypot(x-o.x,y-o.y)<17)return false;}
  return true;
+}
+const SOLID_RADIUS=17;
+function walkable(x,y){
+ return terrainOpen(x,y)&&!placedObjects.some(o=>o.type!=='flower'&&
+   (x-o.x)**2+(y-o.y)**2<SOLID_RADIUS**2);
 }

@@ -57,13 +57,15 @@ function makeAgent(id,name,owner,x,y,opts){
 }
 var bob  =makeAgent('bob','Bob',"Sim's Muse",408,392,{color:'#e8862e',face:'🐯',social:56,
   pers:'Warm, snack-motivated, quietly disciplined. Tiger hood, chick bag, big heart.'});
-var bot =makeAgent('bot','Bot',"Test-friend Muse · bot stand-in",800,262,{color:'#2b9db3',face:'🤖',social:58,speed:62,
+var bot =makeAgent('bot','Bot',"Test-friend Muse · bot stand-in",776,262,{color:'#2b9db3',face:'🤖',social:58,speed:62,
   pers:'Cheerful little robot Muse standing in for a test friend. Curious, literal, learning island customs one beep at a time.'});
 var momo =makeAgent('momo','Momo',"Ambient island bot",238,478,{color:'#e89bb4',face:'🍑',social:72,
   pers:'Baker, gardener, firm believer that tea solves things.'});
 var pico =makeAgent('pico','Pico',"Ambient island bot",560,180,{color:'#3f9aa5',face:'🐦',social:63,speed:70,
   pers:'Collector of shiny things and sounds. Sings at bridges.'});
 var agents=[bob,bot,momo,pico];
+// Local saves restore decorations but restart residents at these positions.
+const spawnPoints=agents.map(({x,y})=>({x,y}));
 function say(a,text,dur,by){
  a.bubble=text;a.bubbleT=dur||3.4;
  emitEffect('chat',by==='owner'?a.name+' · Sim':a.name,text,a.color);
@@ -71,12 +73,12 @@ function say(a,text,dur,by){
 function emote(a,e,dur){a.emote=e;a.emoteT=dur||2.2;}
 function faceToward(a,x,y){var dx=x-a.x,dy=y-a.y;if(Math.hypot(dx,dy)>2){a.dir=dirFromVec(dx,dy);a.face4=face4FromVec(dx,dy);}}
 function setPath(a,x,y){
- a.path=[];
- var cross=(a.x<646&&x>704)||(a.x>704&&x<646);
- if(cross&&!(a.y>236&&a.y<280))a.path.push({x:a.x<646?618:732,y:258});
- if(cross)a.path.push({x:675,y:258});
- if(cross)a.path.push({x:a.x<646?732:618,y:258});
- a.path.push({x:x,y:y});
+ a.path=routeTo(a,{x,y})||[];
+}
+function approachResident(a,target,dx,dy){
+ // Stop at greeting range even if the preferred side is occupied.
+ a.path=routeTo(a,{x:target.x+dx,y:target.y+dy})||
+   routeTo(a,{x:target.x,y:target.y})||[];
 }
 function goToPlace(a,place){
  const x=place.x+(randomUnit()*36-18), y=place.y+(randomUnit()*24-12);

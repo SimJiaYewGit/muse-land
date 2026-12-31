@@ -122,6 +122,12 @@ Use game time for routines, simulation ticks for movement and trusted elapsed or
 - Pointer client coordinates become canvas-relative CSS pixels, then world coordinates through the inverse camera, then tiles when needed. Device pixel ratio affects only the drawing buffer. Round final drawing positions, keep movement continuous. Camera and zoom never enter a command.
 - Keep four visible facings for the current atlas. Use the dominant movement axis with vertical ties and preserve facing at rest. Store atlas rows, frame counts, pivot and portrait references in appearance data. One resident can change art without changing identity, movement or permissions.
 
+### Local navigation and placement
+
+G1 uses the same terrain definition for routes and placement. The simulation caches a four-neighbour graph at half-tile spacing. Snapped solid objects mask nodes inside their collision radius. A direct walk uses a sampled line test. Otherwise a breadth-first search supplies waypoints and visible segments skip intermediate nodes. The graph is derived data and stays out of snapshots and saves.
+
+Before accepting a solid object, check the bridge, current resident positions, spawn positions, active goals, home entrances, places and interaction stands. Compare their access to the plaza with and without the candidate. Previously isolated points in older saves do not veto unrelated edits. Replan active walks after acceptance. Flowers remain passable. Owners can use all five tools and erase in Build. Residents can only place nearby flowers and gifts. The check runs inside the command boundary for both.
+
 ## 5. Control, autonomy and trust
 
 **Watch** changes the camera and UI only. **Takeover** acquires temporary control of one resident. **Build** selects a tool and still requires a permitted actor. Opening a palette cannot bypass control or grant land rights.

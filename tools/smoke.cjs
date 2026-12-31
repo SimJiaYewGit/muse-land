@@ -56,6 +56,7 @@ async function evaluate(expression) {
 async function buildClick(x,y,button='left'){
   const point=await evaluate(`({x:canvas.getBoundingClientRect().left+viewW/2+(${x}-cam.x)*cam.zoom,
     y:canvas.getBoundingClientRect().top+viewH/2+(${y}-cam.y)*cam.zoom})`);
+  assert.ok(await evaluate(`document.elementFromPoint(${point.x},${point.y})===canvas`),'Tile obscured at '+x+','+y);
   if(button==='touch'){
     await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
@@ -153,11 +154,11 @@ async function test() {
       await evaluate('objClose.click()');
       await evaluate('modeBuild.click()');
       await selectTool('lamp');
-      await buildClick(464,464,'touch');
+      await buildClick(496,496,'touch');
       await until("placedObjects[0]?.type==='lamp'");
       await selectTool('erase');
       await captureBuild(width);
-      await buildClick(464,464,'touch');
+      await buildClick(496,496,'touch');
       await until('placedObjects.length===0');
       await evaluate('flushEffects(); modeWatch.click()');
     }
@@ -172,12 +173,18 @@ async function test() {
   assert.ok(await evaluate("chatBtn.click(); sayInput.value='Offline test'; sayBtn.click(); chatLog.textContent.includes('Offline test')"));
   assert.equal(await evaluate("chatClose.click(); modeWatch.click(); modeBuild.click(); mode"), 'build');
   assert.equal(await evaluate('canvasTap(304,400); placedObjects.length'), 0);
+  await selectTool('tree');
+  await buildClick(624,464);
+  assert.ok(await evaluate("!placedObjects.length && document.getElementById('toast').textContent.includes('Keep this spot clear')"));
+  await captureBuild('protected');
+  await selectTool('flower');
   assert.equal(await evaluate('canvasTap(464,464); saveBtn.click(); placedObjects.length'), 1);
   assert.equal(await evaluate('canvasTap(464,464); flushEffects(); placedObjects.length'), 1);
   assert.equal(await evaluate("recentEvents().filter(e=>e.type==='ObjectPlaced').length"), 1);
   assert.ok(await evaluate("logList.textContent.includes('already occupied')"));
   assert.ok(await evaluate("recentEvents().some(e=>e.type==='ResidentSpoke' && e.controller==='owner')"));
-  const garden=[['flower',464,464],['tree',400,464],['sign',432,464],['lamp',496,464],['gift',528,464]];
+  // Bob is near the picnic after the takeover test. Keep solid bases clear of his feet.
+  const garden=[['flower',464,464],['tree',496,464],['sign',528,464],['lamp',560,464],['gift',592,464]];
   const objects='placedObjects.map(o => [o.type,o.x,o.y])';
   for(const [tool,x,y] of garden.slice(1)){
     await selectTool(tool);
@@ -185,7 +192,7 @@ async function test() {
   }
   assert.deepEqual(await evaluate(objects),garden);
   await selectTool('erase');
-  await buildClick(464,496);
+  await buildClick(464,432);
   assert.deepEqual(await evaluate(objects),garden,'Empty tile must not erase a neighbour');
   await captureBuild(1440);
   await evaluate('flushEffects()');

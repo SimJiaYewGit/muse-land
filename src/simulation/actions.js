@@ -103,6 +103,7 @@ function ownerAction(action,args){
    const messages={
      occupied:'That tile is already occupied.',
      blocked:'Choose open grass away from water, buildings and the fountain.',
+     access:'Leave room for residents, entrances and activity routes.',
      full:'The island is full. Erase an object first.',
      missing:'There is nothing here to erase.',
      range:'Move a little closer first.',
@@ -145,8 +146,10 @@ function applyAction(source,actor,action,args){
      const place=PLACES.find(p=>p.id===placeId);
      if(placeId!==undefined && (!place||owner||Math.hypot(x-place.x,y-place.y)>TILE))return 'invalid';
      if(target!==undefined && (!owner||!interactableById(target)))return 'invalid';
+     const path=routeTo(actor,{x,y});
+     if(!path)return 'blocked';
      if(actor.chatWith)endChat(actor);
-     setPath(actor,x,y);
+     actor.path=path;
      if(owner){
        clickMark={x,y};
        pendingInteract=target?{source,target}:null;

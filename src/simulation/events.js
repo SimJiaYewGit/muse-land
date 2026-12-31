@@ -68,7 +68,7 @@ function triggerEvent(kind){
  if(actor.chatWith)endChat(actor);
  actor.eventLock=true;actor.state='event';
  actor.stateLabel='Heading to Bob with something to say';
- setPath(actor,bob.x+52,bob.y+6);
+ approachResident(actor,bob,52,6);
  emitEffect('scenario','<span class="when">'+fmtClock(clockMin)+' island time</span><br>'+
    '<span class="chip '+ev.tier+'">'+ev.tierName+'</span><b>'+ev.title+'</b>'+
    '<div class="stages">Bot is walking over to Bob…</div>');
