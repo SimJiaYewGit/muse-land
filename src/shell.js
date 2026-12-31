@@ -5,6 +5,15 @@
   var drawer=$('drawer'),title=$('panelTitle'),toast=$('toast'),toastT=null;
   var TITLES={events:'📨 Events',policy:'🛡️ Policy',digest:'🌅 Digest & log',settings:'⚙️ Settings'};
   var openPanel=null,buildArmed=false;
+  TITLES.guidance='🌱 My Muse';
+  function openGuide(){
+    $('inspCard').classList.remove('show');
+    openDrawer('guidance');
+    setActiveTab('settings');
+    renderGuidance();
+  }
+  $('openGuide').addEventListener('click',openGuide);
+  $('inspectGuide').addEventListener('click',openGuide);
   function showToast(msg){
     toast.textContent=msg;toast.classList.add('show');
     clearTimeout(toastT);toastT=setTimeout(function(){toast.classList.remove('show');},2600);

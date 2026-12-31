@@ -173,7 +173,13 @@ async function test() {
       await wait(400);
       const routineShot=await send('Page.captureScreenshot');
       fs.writeFileSync(path.join(dir,'routine.png'),Buffer.from(routineShot.data,'base64'));
-      await evaluate("inspClose.click(); dayBtn.click()");
+      assert.ok(await evaluate("inspectGuide.click(); guidePanel.classList.contains('show') && !inspWhy.hidden"));
+      await evaluate("document.querySelector('[data-autonomy=guided]').click(); document.querySelector('[data-topic=orchard]').click(); goalPlace.value='orchard'; goalStart.click()");
+      assert.ok(await evaluate("bob.guidance.orchard===1 && bob.goal.place==='orchard' && bob.guidance.autonomy==='guided'"));
+      await wait(450);
+      const guide=await send('Page.captureScreenshot');
+      fs.writeFileSync(path.join(dir,'guide.png'),Buffer.from(guide.data,'base64'));
+      await evaluate("goalClear.click(); guideReset.click(); drawerClose.click(); dayBtn.click()");
     }
     console.log('Offline Watch and fonts passed', width);
   }
@@ -208,6 +214,11 @@ async function test() {
   await buildClick(464,432);
   assert.deepEqual(await evaluate(objects),garden,'Empty tile must not erase a neighbour');
   await captureBuild(1440);
+  await evaluate("document.querySelector('[data-tab=settings]').click(); openGuide.click(); document.querySelector('[data-topic=meadow]').click(); guideSocial.value='1'; guideSocial.dispatchEvent(new Event('change')); goalPlace.value='meadow'; goalVisits.value='3'; goalStart.click(); goalProgress.scrollIntoView({block:'center'})");
+  await wait(450);
+  const goals=await send('Page.captureScreenshot');
+  fs.writeFileSync(path.join(dir,'goals.png'),Buffer.from(goals.data,'base64'));
+  assert.ok(await evaluate("bob.goal.visits===3 && guidePanel.scrollWidth<=guidePanel.clientWidth"));
   await evaluate('flushEffects()');
   const time = await evaluate('performance.timeOrigin');
   // Finish the outgoing session before installing an F2-format save for the next one.
@@ -215,6 +226,8 @@ async function test() {
   await send('Page.reload');
   await until("performance.timeOrigin !== " + time + " && typeof mode === 'string' && mode === 'watch'");
   assert.deepEqual(await evaluate(objects),garden);
+  assert.ok(await evaluate("bob.guidance.meadow===1 && bob.guidance.social===1 && !bob.goal && !Object.hasOwn(JSON.parse(localStorage.getItem(SAVE_KEY)),'guidance')"));
+  assert.ok(await evaluate("guideReset.click(); bob.guidance.social===0 && bob.guidance.meadow===0"));
   assert.deepEqual(await evaluate('[policy.gift,policy.availability,polGift.checked,polAvail.checked,coins]'), [false,true,false,true,73]);
   assert.deepEqual(await evaluate('[day2Choice,digestItems[0].text]'), ['fishing','Saved note']);
   assert.equal(await evaluate("editTile(464,464,true); placedObjects.length"), garden.length);

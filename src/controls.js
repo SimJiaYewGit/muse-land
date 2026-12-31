@@ -138,7 +138,7 @@ $('polAvail').addEventListener('change',function(){
 var KEYMAP={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 document.addEventListener('keydown',function(e){
  if(e.code==='Escape'&&chatOpen){setChatOpen(false);if(document.activeElement)document.activeElement.blur();return;}
- if(e.target&&e.target.tagName==='INPUT')return;
+ if(e.target&&(['INPUT','SELECT'].includes(e.target.tagName)||e.target.closest('#guidePanel')))return;
  if(e.code==='Enter'&&mode==='takeover'&&!chatOpen){e.preventDefault();setChatOpen(true,true);return;}
  if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;if(!e.repeat)sendSteering();if(mode==='takeover')e.preventDefault();}
  if(e.code==='KeyE'&&mode==='takeover')talkNearest();
@@ -376,7 +376,11 @@ function refreshInspector(force){
  $('inspPers').textContent=a.profile.socialStyle;
  $('inspInterests').textContent=a.profile.interests.map(i=>i.label).join(' · ');
  $('inspGoal').textContent=a.profile.aspirations[0]||'Exploring the island';
- $('inspRhythm').textContent={early:'Early bird',standard:'Regular hours',late:'Night owl'}[a.profile.preferredRoutine];
+ $('inspRhythm').textContent={early:'Early bird',standard:'Regular hours',late:'Night owl'}[preferredRhythm(a)];
+ const own=a===localResident;
+ $('whyLabel').hidden=$('inspWhy').hidden=$('inspectGuide').hidden=!own;
+ $('inspWhy').textContent=own?a.lastChoice:'';
+ if($('guidePanel').classList.contains('show'))refreshGuideStatus();
  var face=$('inspFace');
  if(a.id==='bob')face.innerHTML='<img src="{{bob-portrait}}" alt="Bob — exact Muse portrait">';
  else if(a.id==='bot')face.innerHTML='<img src="{{bot-portrait}}" alt="Bot portrait">';

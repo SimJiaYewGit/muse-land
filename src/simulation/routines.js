@@ -4,7 +4,7 @@ function setIslandPeriod(period){
  if(Object.hasOwn(clockPresets,period))clockMin=clockPresets[period];
 }
 function islandPeriod(a){
- const shift=a?{early:-30,standard:0,late:30}[a.profile.preferredRoutine]:0;
+ const shift=a?{early:-30,standard:0,late:30}[preferredRhythm(a)]:0;
  if(clockMin<360+shift||clockMin>=1260+shift)return 'night';
  if(clockMin<720)return 'morning';
  return clockMin<1080+shift?'afternoon':'evening';
@@ -27,7 +27,10 @@ function routineDestination(a,period,first){
  if(a.needs.energy<38)return 'picnic';
  if(first&&period==='morning')return plan.morning;
  const options=period==='morning'?['plaza','fountain','meadow','picnic','orchard']:
-   Object.keys(outingTopics);
+   [...activityIds];
+ for(const id of activityIds){
+   if((a.guidance[id]>0||activeGoal(a)?.place===id)&&!options.includes(id))options.push(id);
+ }
  const choices=[];
  for(const id of options){
    const place=PLACES.find(p=>p.id===id);
@@ -38,7 +41,7 @@ function routineDestination(a,period,first){
  choices.sort((a,b)=>b.score-a.score);
  if(first||a.needs.fun<45)return choices[0].id;
  // A seeded softmax keeps lower-ranked outings possible without flattening preferences.
- const temperature=9+8*a.profile.traits.curiosity;
+ const temperature=9+8*effectiveTrait(a,'curiosity');
  const weights=choices.map(c=>Math.exp((c.score-choices[0].score)/temperature));
  let draw=randomUnit()*weights.reduce((sum,w)=>sum+w,0);
  for(let i=0;i<choices.length;i++){
@@ -51,7 +54,8 @@ function routineDestination(a,period,first){
 function beginRoutine(a){
  if(a.state==='sleep')a.emoteT=0;
  const period=islandPeriod(a);
- const id=routineDestination(a,period,period!==a.period);
+ const first=period!==a.period;
+ const id=routineDestination(a,period,first);
  const place=PLACES.find(p=>p.id===id);
  // Several residents share the square. Give them space around the meeting point.
  const offset=id==='plaza'||id==='fountain'?a.routine.side*28:0;
@@ -62,8 +66,10 @@ function beginRoutine(a){
  if(!result.ok){
    a.path=[];a.moving=false;a.targetPlace=null;
    a.state='idle';a.timer=5;a.stateLabel='Taking a break';
+   a.lastChoice='Could not reach '+place.name+'.';
    return;
  }
+ a.lastChoice=explainChoice(a,place,period,first);
  a.stateLabel=homeTime(period)?'Heading home':
    a.needs.energy<38?'Going for a snack to recharge':'Heading to '+place.name;
 }

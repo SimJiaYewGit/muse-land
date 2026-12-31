@@ -115,6 +115,7 @@ function ownerAction(action,args){
 }
 
 const fieldsByAction={
+ guide:Object.keys(defaultGuidance),suggestGoal:['place','visits'],cancelGoal:[],
  place:['type','column','row'], erase:['id'], move:['x','y','placeId','target'],
  steer:['x','y','mag'], interact:['target'], say:['text'], greet:[], reply:['scenarioId','text'],
  emote:['symbol'], decide:['scenarioId']
@@ -123,6 +124,11 @@ function applyAction(source,actor,action,args){
  if(!actor)return 'unknown-actor';
  if(source.generation!==generationFor(actor,source.kind))return 'stale';
  const owner=source.kind==='owner';
+ if(['guide','suggestGoal','cancelGoal'].includes(action)){
+   if(!owner||actor!==localResident)return 'forbidden';
+   if(Object.keys(args).some(key=>!fieldsByAction[action].includes(key)))return 'invalid';
+   return guidanceAction(actor,action,args);
+ }
  const building=action==='place'||action==='erase';
  if(owner && mode!==(building?'build':'takeover'))return 'forbidden';
  if(!owner && isOwnerControlled(actor))return 'controlled';

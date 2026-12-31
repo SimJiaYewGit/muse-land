@@ -67,8 +67,8 @@ function favoritePlace(profile){
  const supported=Object.keys(outingTopics).filter(id=>profile.interests.some(i=>i.label===outingTopics[id]));
  return supported.reduce((best,id)=>!best||interestAt(profile,id)>interestAt(profile,best)?id:best,null);
 }
-function companyThreshold(a){return 20+38*a.profile.traits.sociability;}
-function socialBreak(a){return 54-34*a.profile.traits.sociability+randomUnit()*10;}
+function companyThreshold(a){return 20+38*effectiveTrait(a,'sociability');}
+function socialBreak(a){return 54-34*effectiveTrait(a,'sociability')+randomUnit()*10;}
 
 function socialTarget(a){
  let best=null,score=-Infinity;
@@ -97,7 +97,8 @@ function smallTalk(a){
 
 // Pure score. Noise comes from the seeded planner, never from inspection.
 function outingScore(a,place,period,first){
- const {discipline,curiosity,playfulness}=a.profile.traits;
+ const {discipline,playfulness}=a.profile.traits;
+ const curiosity=effectiveTrait(a,'curiosity');
  const affinity=interestAt(a.profile,place.id);
  const planned=period==='morning'?a.routine.morning:favoritePlace(a.profile);
  let score=affinity*(50+(100-a.needs.fun)*0.45);
@@ -105,9 +106,9 @@ function outingScore(a,place,period,first){
  if(place.id==='picnic')score+=Math.max(0,55-a.needs.energy)*2;
  if(['bridge','beach','eastbank'].includes(place.id))score+=playfulness*12;
  const company=agents.filter(other=>other!==a&&other.state!=='sleep'&&dist(other,place)<90).length;
- score+=company*(a.profile.traits.sociability-0.5)*14;
+ score+=company*(effectiveTrait(a,'sociability')-0.5)*14;
  if(!a.recentPlaces.includes(place.id))score+=curiosity*22;
  if(place.id===a.targetPlace?.id)score-=62;
  else if(a.recentPlaces.includes(place.id))score-=curiosity*32;
- return score-dist(a,place)/32;
+ return score-dist(a,place)/32+influenceScore(a,place.id);
 }

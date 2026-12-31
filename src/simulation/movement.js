@@ -28,11 +28,12 @@ function nearestOther(a){
  return{agent:best,d:bd};
 }
 function updateAgent(a,dt,ambient){
+ if(a.goal?.status==='active'&&simTime>=a.goal.until)a.goal.status='expired';
  if(a.bubbleT>0){a.bubbleT-=dt;if(a.bubbleT<=0)a.bubble=null;}
  if(a.emoteT>0)a.emoteT-=dt;
  if(a.waveT>0)a.waveT-=dt;
  const resting=a.state==='sleep'||a.state==='home';
- if(!resting)a.needs.social=clamp(a.needs.social-dt*(0.26+0.4*a.profile.traits.sociability),0,100);
+ if(!resting)a.needs.social=clamp(a.needs.social-dt*(0.26+0.4*effectiveTrait(a,'sociability')),0,100);
  a.needs.energy=clamp(a.needs.energy-dt*(a.moving?0.28:0.16),0,100);
  if(!resting)a.needs.fun=clamp(a.needs.fun-dt*0.3,0,100);
  if(a.socialCd>0)a.socialCd-=dt;
@@ -87,6 +88,7 @@ function updateAgent(a,dt,ambient){
      const friend=socialTarget(a);
      if(friend){
        a.state='seek';a.seekTarget=friend;a.seekTimer=0;
+       a.lastChoice='Seeking '+friend.name+' for company because social needs are low.';
        a.stateLabel='Feeling social — seeking '+friend.name;
        break;
      }
@@ -104,10 +106,13 @@ function updateAgent(a,dt,ambient){
        a.recentPlaces.length=Math.min(3,a.recentPlaces.length);
      }
      a.state='activity';a.timer=4+randomUnit()*6;
+     const funBefore=a.needs.fun;
      if(a.targetPlace&&a.targetPlace.interact){
-       residentAction(a,'interact',{target:a.targetPlace.interact});
+       if(residentAction(a,'interact',{target:a.targetPlace.interact}).ok)
+         recordVisit(a,a.targetPlace,funBefore);
      }else if(a.targetPlace){a.stateLabel=a.targetPlace.act;emote(a,a.targetPlace.emote,2.6);
        a.needs.fun=clamp(a.needs.fun+16,0,100);
+       recordVisit(a,a.targetPlace,funBefore);
      }
      else a.stateLabel='Enjoying the view';
    }

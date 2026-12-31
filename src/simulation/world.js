@@ -44,6 +44,7 @@ var GREETS={bob:"Oh! Hi hi hi.",bot:"Beep! Hello, friend.",momo:"Hello hello! Hu
 function makeAgent(id,name,owner,x,y,opts){
  return {id:id,name:name,owner:owner,x:x,y:y,dir:'S',face4:'down',speed:opts.speed||58,color:opts.color,
   routine:opts.routine,period:null,profile:opts.profile,recentPlaces:[],
+  guidance:defaultGuidance,acquired:{},goal:null,lastChoice:'',
   face:opts.face,state:'idle',stateLabel:'Daydreaming',timer:1+randomUnit()*3,
   path:[],targetPlace:null,chatWith:null,chatLines:[],chatTimer:0,seekTarget:null,seekTimer:0,
   bubble:null,bubbleT:0,emote:null,emoteT:0,waveT:0,blinkPh:randomUnit()*4,walkPh:randomUnit()*6,
