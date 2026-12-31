@@ -44,6 +44,17 @@ Tap a resident to see their rhythm, interests and dream. Bob and Momo wake, head
 
 Try taking over Bob before jumping to Night. He stays under your control while the others head home. Release him to resume the current routine. The owner's **Asleep** switch separately controls digest behaviour.
 
+## Guide your Muse
+
+Open **Settings → My Muse** or tap Bob and choose **My Muse**. The local demo gives you one owner seat. Other residents' profiles are read-only.
+
+1. Choose Guided for stronger influence, Companion for a balance (default), or Independent for a lighter nudge.
+2. Adjust company, exploration and daily rhythm. Tap an interest to cycle through encourage (+), discourage (−) and neutral (○). Try encouraging gardening and discouraging fishing, then jump to Afternoon.
+3. Suggest one or three visits to a destination. Only autonomous visits count. A goal lasts up to 16 minutes of active play, even if you change the island clock. A new goal replaces the old one.
+4. Check **Last choice** for the reasons behind the latest autonomous outing. **Growing interests** shows new tastes from enjoyable visits.
+
+Preferences save automatically in this browser separately from the island. Use **Reset preferences** to restore the original lifestyle and **Clear goal** to withdraw a suggestion. Resetting the island keeps your preferences. Goals, acquired interests and explanations disappear on reload. A suggestion cannot override spending, privacy or building rules.
+
 ## Build and verify
 
 The root index.html is a generated standalone file. Play it without Python or internet access. To change it, edit the source, then run these commands from the repository root with Python 3.9+ (standard library only).
@@ -60,6 +71,7 @@ The second command verifies the checked-in bytes without modifying them. The bui
 | Layout and styling | src/page.html and src/island.css |
 | Geography and resident identity | src/simulation/map.js and world.js |
 | Public personality profiles, outing scores and social choices | src/simulation/personality.js |
+| Owner preferences, goal progress and local settings | src/simulation/influence.js and src/guidance.js |
 | Daily schedule, preferences and needs | src/simulation/routines.js and movement.js |
 | Route planning and protected destinations | src/simulation/navigation.js |
 | Scripted inbox, policy and digest outcomes | src/simulation/events.js |

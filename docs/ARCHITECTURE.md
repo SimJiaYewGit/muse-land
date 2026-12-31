@@ -86,6 +86,8 @@ F4 implements [actions.js](../src/simulation/actions.js) for one local world. Th
 
 | Action | Local rules and outcome |
 | --- | --- |
+| guide | Current local owner in any mode. Replace a validated set of flat lifestyle preferences. Emit GuidanceChanged without private arguments. |
+| suggestGoal, cancelGoal | Current local owner in any mode. Replace or clear one temporary outing goal. Retries do not restart the clock. |
 | place | Integer column and row. Build allows all five tools. Residents may place flowers or gifts within 128 world units. Check terrain, plaza clearance, occupancy and the 120-object cap. First valid request wins. Existing saves are preserved. |
 | erase | Owner in Build only. The input layer resolves the exact snapped base tile to an object ID. Empty tiles never select a neighbour. The simulation erases by ID so a retry cannot remove a replacement. |
 | move, steer | Valid walkable world destinations start movement. Takeover also accepts keyboard and joystick steering. A movement event indicates a path was started. Arrival and interaction are separate. |
@@ -135,6 +137,16 @@ G2 evaluates the current period from the simulation clock. The local roster supp
 Control, scripted decisions, locked events and conversations take priority over replanning. The next free tick evaluates the current period without enqueuing missed visits. Evening and night use the existing doorstep coordinates. Ambient building stops during those periods. Simulated events remain explicitly triggerable. Resident sleep is separate from owner availability and digest policy.
 
 Clock shortcuts change simulated time of day without advancing elapsed time, leases or pending events. The clock, resident phases and needs stay out of the six-field local save. No external scheduler, real Muse decision or background process drives this behaviour.
+
+### Owner influence
+
+G2.6 keeps immutable public profiles, private preferences, temporary goals and acquired interests separate. The controller binding selects the resident. The owner adapter stores ongoing preferences under a versioned, resident-specific browser key outside the island save. It validates restored data through the same command path. Browser storage is local to the demo and provides no cross-user isolation on a shared device.
+
+Guided, Companion and Independent multiply the interest, goal and social or exploration adjustments by 1, 0.6 and 0.2 respectively. A rhythm override directly selects a schedule. A suggestion changes the score for a future decision and never dispatches an interaction itself. Low energy and home time still take priority. Commercial and privacy policy checks are unchanged. Explanations capture selected factors when the resident chooses, before preferences can change again.
+
+Successful autonomous arrivals advance a matching goal. A fun gain at a previously low-affinity destination adds two points to that resident's acquired interest, capped at twelve. Goals expire after 960 seconds of active simulation or upon completion. Goals and learning are session-only pending a versioned memory design.
+
+G2.6E is proposed for G5. A future authenticated owner channel could translate a natural-language preference into the same constrained fields. A Muse connection or an in-world message alone must never authorize an owner action. No remote influence endpoint exists in the local game.
 
 ## 5. Control, autonomy and trust
 

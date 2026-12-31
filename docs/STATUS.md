@@ -1,5 +1,13 @@
 # Muse-Land implementation status
 
+## G2.6 · Owner influence · 2026-12-31
+
+Build `23e25d9` implements G2.6A–D for the local owner. My Muse changes lifestyle and interest preferences, tracks one temporary visit goal, and shows the last autonomous choice. New tastes from fun gains are session-only. Preferences persist separately from the island save. No new building rights, spending authority or remote control were added.
+
+In five fresh runs per mode (seeds 1–5), Bob was encouraged to garden and discouraged from fishing. Each run jumped to 14:00, advanced 640 times by 250 ms and counted arrivals into the orchard activity. Independent produced 6 total visits, Companion 13 and Guided 29. These are observations for those seeds.
+
+All 41 headless tests, the standalone build check and offline Windows Chrome checks passed. Reviewed phone-sized and desktop panels, goal controls and reload behaviour. Five-second Watch samples averaged 60 FPS with no gaps above 50 ms. P95 frame interval/work was 16.7/1.4 ms at 390 × 844 and 16.8/1.4 ms at 1440 × 900. Real phone and Muse Space checks remain pending. MCP guidance is a G5 proposal.
+
 ## G2.5 · Personality and daily choices · 2026-12-31
 
 Build `bb509f3` implements G2.5A and B with four authored [public profiles](PERSONALITY.md). Swapping the profile on the same actor with identical position, needs and seed selected the pond, signpost, orchard and bridge respectively. A seeded full day (42, four updates per second, no scenarios) produced these observations. Counts describe this run only.
@@ -118,7 +126,7 @@ Code also contains object interactions, autonomous decoration, zoom, camera foll
 ## Next checks and milestones
 
 - **Physical phone check pending.** Record the source commit, import method, device, viewport, pinch and pan gestures, chat, build, save/reopen and scripted digest outcome. Portrait emulation covers layout and selected inputs only.
-- Review G2.5 and Bob's feedback before G3 relationships in the [roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap). The visual pass can run in parallel.
+- Review G2.6 and any G2.5C feedback before G3 relationships in the [roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap). The visual pass can run in parallel.
 - **F6** completed local regression and performance checks. Hosting and actual Muse trials come later.
 
 Keep the F1 evidence tied to its original commit. Add subsequent test results with the tested revision, environment, observed outcome and unresolved issues. See [architecture](ARCHITECTURE.md) for the design and [backlog](IMPROVEMENT_PLAN.md) for gameplay work.
