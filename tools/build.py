@@ -13,7 +13,7 @@ OUTPUT = ROOT / "index.html"
 
 # These fragments still share one classic script scope. Preserve evaluation order.
 GAME = (
-    "bootstrap", "simulation/map", "simulation/world", "simulation/events",
+    "bootstrap", "simulation/map", "simulation/navigation", "simulation/world", "simulation/events",
     "simulation/interaction", "simulation/movement", "simulation/control", "simulation/actions", "simulation/tick",
     "camera", "storage", "ui", "drawing", "controls", "loop",
 )

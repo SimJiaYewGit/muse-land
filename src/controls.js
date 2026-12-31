@@ -13,7 +13,8 @@ function editTile(x,y,erase){
    const target=placedObjects.find(o=>o.x===snapTile(x)&&o.y===snapTile(y));
    ownerAction('erase',{id:target?.id});
  }else{
-   ownerAction('place',{type:buildTool,column:tileIndex(x),row:tileIndex(y)});
+   const result=ownerAction('place',{type:buildTool,column:tileIndex(x),row:tileIndex(y)});
+   if(result.reason==='access')window.__mlShowToast('Keep this spot clear for residents and activities.');
  }
 }
 

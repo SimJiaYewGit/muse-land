@@ -8,7 +8,7 @@ const vm = require('node:vm');
 function island(islandSeed = 12345) {
   const world = vm.createContext({ islandSeed });
   vm.runInContext("Math.random = () => { throw Error('unexpected randomness') }; Date = undefined", world);
-  for (const name of ['map', 'world', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
+  for (const name of ['map', 'navigation', 'world', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
     const filename = path.resolve(__dirname, '../src/simulation', name + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf8'), world, { filename });
   }
@@ -146,6 +146,91 @@ test('a scripted approach can interrupt a conversation without locking the inbox
 });
 
 const flower = {type:'flower', column:14, row:14};
+
+test('every resident starts on open ground with routes to every destination',()=>{
+  const w=island();
+  for(const actor of w.agents){
+    assert.ok(w.walkable(actor.x,actor.y),actor.id);
+    for(const target of [...w.PLACES,...w.INTERACTABLES.map(o=>o.stand)]){
+      assert.ok(w.routeTo(actor,{x:target.x,y:target.y}),actor.id+' to '+target.x+','+target.y);
+    }
+  }
+});
+
+test('solid placement protects stands, entrances, residents and reload spawns',()=>{
+  const w=island();
+  w.changeControl('build');
+  Object.assign(w.bob,{x:400,y:144});
+  const owner=w.bindController(w.bob,'owner');
+  w.takeEffects();
+  const count=w.recentEvents().length;
+  for(const [column,row] of [[19,14],[25,5],[12,4],[12,12],[21,8]]){
+    const result=w.dispatchAction(owner,'place',{column,row,type:'tree'});
+    assert.equal(result.reason,'access',column+','+row);
+  }
+  assert.equal(w.residentAction(w.bob,'place',{column:12,row:4,type:'gift'}).reason,'access');
+  assert.equal(w.placedObjects.length,0);
+  assert.equal(w.recentEvents().length,count);
+  assert.equal(w.takeEffects().length,0);
+  assert.ok(w.ownerAction('place',{column:19,row:14,type:'flower'}).ok);
+  assert.ok(w.walkable(624,466));
+});
+
+test('a final wall segment cannot seal a resident away from the plaza',()=>{
+  const w=island();
+  w.changeControl('build');
+  Object.assign(w.bob,{x:400,y:144,path:[]});
+  const tree=(column,row)=>w.ownerAction('place',{column,row,type:'tree'});
+  for(const [col,row] of [[11,3],[12,3],[13,3],[11,4],[13,4],[11,5],[13,5]]){
+    assert.ok(tree(col,row).ok,col+','+row);
+  }
+  assert.equal(tree(12,5).reason,'access');
+  assert.ok(w.routeTo(w.bob,{x:408,y:368}));
+});
+
+test('an old obstruction does not prevent unrelated edits and can be erased',()=>{
+  const w=island();
+  w.changeControl('build');
+  w.placedObjects.push({id:'legacy',type:'tree',x:624,y:464});
+  const shore=w.interactableById('pond').stand;
+  assert.equal(w.routeTo(w.bob,shore),null);
+  assert.ok(w.ownerAction('place',{...flower,type:'lamp'}).ok);
+  assert.ok(w.ownerAction('erase',{id:'legacy'}).ok);
+  assert.ok(w.routeTo(w.bob,shore));
+});
+
+test('an autonomous gift reroutes a walk and the owner can cross the bridge',()=>{
+  const w=island();
+  w.changeControl('takeover');
+  Object.assign(w.bob,{x:336,y:144});
+  Object.assign(w.bot,{x:400,y:208,path:[]});
+  assert.ok(w.ownerAction('move',{x:464,y:144}).ok);
+  assert.equal(w.bob.path.length,1);
+  assert.ok(w.residentAction(w.bot,'place',{type:'gift',column:12,row:4}).ok);
+  assert.ok(w.bob.path.length>1);
+  for(const goal of [{x:464,y:144},{x:776,y:262}]){
+    if(goal.x===776)assert.ok(w.ownerAction('move',goal).ok);
+    for(let i=0;i<200&&w.bob.path.length;i++){
+      w.updateBobTakeover(0.05);
+      assert.ok(w.walkable(w.bob.x,w.bob.y));
+    }
+    assert.deepEqual([w.bob.x,w.bob.y],[goal.x,goal.y]);
+  }
+});
+
+test('a timed out approach releases the inbox without teleporting or deciding',()=>{
+  const w=island();
+  w.triggerEvent('gift');
+  const initial=[w.bot.x,w.bot.y];
+  w.pendingEvent.stageT=14;
+  w.bot.path=[];
+  w.updateAgent(w.bot,0.05,false);
+  assert.deepEqual([w.bot.x,w.bot.y],initial);
+  assert.equal(w.pendingEvent,null);
+  assert.equal(w.eventBusy,false);
+  assert.equal(w.bot.eventLock,false);
+  assert.equal(w.coins,30);
+});
 
 test('all four local sources use the same placement rules and event format', () => {
   for (const kind of ['owner','scripted','ambient','muse']) {

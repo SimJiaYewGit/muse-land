@@ -68,8 +68,15 @@ function applyBuild(actor,owner,action,args){
  if(placedObjects.some(o=>o.x===x&&o.y===y))return 'occupied';
  if(!walkable(x,y)||Math.hypot(x-482,y-322)<104)return 'blocked';
  if(placedObjects.length>=120)return 'full';
+ if(type!=='flower'&&placementRisk({type,x,y}))return 'access';
  const o={id:nextObjectId(),type,x,y,by:owner?'Sim':actor.name};
  placedObjects.push(o);
+ if(type!=='flower'){
+   for(const a of agents){
+     const goal=a.path.at(-1);
+     if(goal)a.path=routeTo(a,goal)||a.path;
+   }
+ }
  if(owner){
    reactToBuild(x,y);
  }else{

@@ -2,7 +2,9 @@
 function moveAlongPath(a,dt,speedMul){
  if(!a.path.length){a.moving=false;return true;}
  var target=a.path[0],dx=target.x-a.x,dy=target.y-a.y,d=Math.hypot(dx,dy);
- if(d<7){a.path.shift();return a.path.length===0;}
+ if(d<=a.speed*(speedMul||1)*dt&&walkable(target.x,target.y)){
+   a.x=target.x;a.y=target.y;a.path.shift();return a.path.length===0;
+ }
  var sp=a.speed*(speedMul||1),vx=dx/d*sp*dt,vy=dy/d*sp*dt;
  var nx=a.x+vx,ny=a.y+vy,moved=false;
  if(walkable(nx,ny)){a.x=nx;a.y=ny;moved=true;}
@@ -52,9 +54,14 @@ function updateAgent(a,dt,ambient){
        pendingEvent.stageT+=dt;
        // keep heading for Bob if he moved (takeover)
        if(pendingEvent.stageT>0.8&&dist(bot,bob)>70&&!bot.path.length)
-         setPath(bot,bob.x+52,bob.y+6);
+         approachResident(bot,bob,52,6);
        if(dist(bot,bob)<72||pendingEvent.stageT>14){
-         if(dist(bot,bob)>=72){bot.x=clamp(bob.x+52,70,890);bot.y=bob.y+6;}
+         if(dist(bot,bob)>=72){
+           emitEffect('stage','Bot could not reach Bob. No question sent.');
+           bot.path=[];bot.moving=false;
+           finishScenario();
+           return;
+         }
          bot.path=[];bot.moving=false;arriveEvent(pendingEvent);
        }
      }
@@ -102,7 +109,7 @@ function updateAgent(a,dt,ambient){
    a.seekTimer-=dt;
    if(a.seekTimer<=0){a.seekTimer=0.6;
      var ang=Math.atan2(a.y-tgt.y,a.x-tgt.x);
-     setPath(a,tgt.x+Math.cos(ang)*54,tgt.y+Math.sin(ang)*30+8);}
+     approachResident(a,tgt,Math.cos(ang)*54,Math.sin(ang)*30+8);}
    moveAlongPath(a,dt,1.12);
    if(dist(a,tgt)<66){
      a.path=[];a.moving=false;
