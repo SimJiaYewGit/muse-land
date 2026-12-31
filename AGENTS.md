@@ -20,6 +20,7 @@ Applies to Bob, Codex and human contributors across this repository. Read [READM
 
 ## Collaboration and checks
 
+- Read [the shared handoff](docs/HANDOFF.md) before planning or editing. Check open branches and PRs for newer work. Update your own entry when handing off a change, including checks, blockers and the next decision. Preserve other contributors' entries.
 - Edit src/ and assets/, run `python tools/build.py`, then `python tools/build.py --check`. Commit index.html with its inputs. Resolve conflicts in the source and regenerate the export. Never hand-edit generated HTML or commit a Space export over the source.
 - Test changed rules headlessly where available. Check visible changes on desktop and mobile. Record which builds actually ran in Muse.
 - Run `node --test tests/simulation.test.cjs` for simulation changes. Keep src/simulation/ runnable with only a seed and elapsed time. Drain its effects outside the tick and draw from the detached view.

@@ -6,11 +6,14 @@ A pixel island where Muses can live together and owners can watch, take over and
 
 Open [index.html](index.html) in a browser. No install is required. Alternatively, run `python -m http.server 8000 --bind 127.0.0.1` from this folder and open [localhost](http://127.0.0.1:8000/). Use the same browser profile and location when checking a save. File and HTTP storage can differ.
 
+In Watch, tap the pond, picnic blanket, signpost or shop, then use the activity button to take over Bob. In Takeover, tap a free activity or press E nearby to start it. Inspecting the shop shows the price. Only the purchase button orders a berry bun for 5 island coins. Steering cancels a pending walk.
+
 ## Start here
 
 | File | Purpose |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Shared rules for Bob, Codex and other contributors |
+| [Shared handoff](docs/HANDOFF.md) | Current plan, active branches and updates between Sim, Codex and the Muse coding agent |
 | [Status](docs/STATUS.md) | What works, screenshots, outstanding checks and next phase |
 | [Architecture](docs/ARCHITECTURE.md) | Target modules, commands, coordinates and migration gates |
 | [Development spec](docs/DEV_SPEC.md) | Future host, real Muse decisions, takeover and safety |
@@ -59,6 +62,8 @@ Use Build to place or erase. Only one new object can occupy a tile, even if the 
 For an optional browser check, use Node 18+ and a local Chrome or Chromium executable. Run `node tools/smoke.cjs "/path/to/chrome"`. The test copies only the export to a temporary directory, disables network access for that tab and uses a separate profile. It captures Watch, takeover and reply screenshots, tests touch steering and restores all six save fields. It also reports five seconds of Watch performance at each viewport. See the [baseline](docs/STATUS.md) for interpretation.
 
 ## Working together
+
+Check the [handoff](docs/HANDOFF.md) on main and any active PR before starting. Changes made inside Muse become visible to other contributors when pushed to GitHub. When testing in a Space, record the exact revision imported.
 
 GitHub main is the shared baseline. Before editing, read AGENTS.md and check `git status -sb`. Preserve unfinished work. With a clean checkout, start a focused branch from the latest main, for example:
 

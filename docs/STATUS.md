@@ -1,5 +1,13 @@
 # Muse-Land implementation status
 
+## Island activities · 2026-12-31
+
+Build `13dd924` adds action buttons and results to the four existing object cards. Watch hands control to the owner on request. In Takeover, tapping the shop or pressing E there opens the price first. The purchase button submits the existing owner interaction. The picnic restores energy with a snack. A seated pose remains open.
+
+The first offline run caught an underwater fishing destination. After moving it ashore, 23 headless tests and the export check passed. Windows Chrome with GPU disabled passed the desktop signpost → shop → picnic → pond sequence, including the five-coin debit and free shop inspection. Reviewed the portrait shop and desktop notice screenshots. Both 390 × 844 and 1440 × 900 Watch samples averaged 60 FPS with 16.7 ms p95 frame intervals, 1.2 ms p95 synchronous work and no gaps over 50 ms. Real Muse Space and phone checks are pending.
+
+Use [the handoff](HANDOFF.md) to coordinate active work and review requests between sessions.
+
 ## F6 · Regression and performance
 
 The F6 build starts from merged F5 commit `576e1d6`. All 22 [headless tests](../tests/simulation.test.cjs) passed. Three seeded runs each covered a full island day of 960 simulation seconds, with 32 scenarios per run. Seed 42 exposed a blocked walk-past that kept the inbox busy. Pico now ends an unsuccessful approach after 14 simulation seconds without triggering a greeting.
