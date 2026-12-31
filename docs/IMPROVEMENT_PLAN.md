@@ -35,7 +35,8 @@ Decided 2026-12-30 by Sim:
 - [x] Object interactions from Watch and Takeover — fish, picnic snack, read notices and buy a berry bun
 - [ ] Add a seated picnic pose
 - [x] Build mode basics, including a saved flower on open grass
-- [ ] Verify removal and other tools, then extend furniture and Muse permissions
+- [x] Verify all five tools, exact tile removal, collision and save/reload
+- [ ] Protect resident and activity access when placing solid objects, then extend furniture and Muse permissions
 - [ ] Muse-created things: Bob/Bot autonomously place/decorate, leave gifts/notes
 - [ ] Relationships/memory: friendship levels, remember yesterday's chat
 - [ ] Daily routines: morning plaza, afternoon activities, evening home, sleep

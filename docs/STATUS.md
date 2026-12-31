@@ -1,5 +1,13 @@
 # Muse-Land implementation status
 
+## Build tools · 2026-12-31
+
+Build `cd90a0c` highlights removable base tiles and limits erase to the chosen tile. Secondary clicks no longer trigger placement on release. Rapid taps in Build leave the camera in place. The save format and resident permissions are unchanged.
+
+All 24 simulation tests and the offline export check passed. Tests cover each tool's collision before and after removal, duplicate requests and stale owner control. Windows Chrome with GPU disabled placed all five decorations, restored them on reload, checked empty and occupied tiles, erased with right-click and the palette, then verified the saved list was empty. Portrait touch emulation placed and erased a lamp. Both Erase layouts were reviewed.
+
+Five-second Watch samples averaged 60 FPS and had no gaps over 50 ms. At 390 × 844 the p95 frame interval was 16.8 ms and p95 synchronous work was 1.1 ms. At 1440 × 900 these were 16.7 ms and 1.2 ms. Results are comparable to F6. Physical phone and Muse Space checks remain pending. Solid decorations can still obstruct a resident or an activity destination.
+
 ## Island activities · 2026-12-31
 
 Build `13dd924` adds action buttons and results to the four existing object cards. Watch hands control to the owner on request. In Takeover, tapping the shop or pressing E there opens the price first. The purchase button submits the existing owner interaction. The picnic restores energy with a snack. A seated pose remains open.

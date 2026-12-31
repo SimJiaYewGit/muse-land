@@ -8,6 +8,8 @@ Open [index.html](index.html) in a browser. No install is required. Alternativel
 
 In Watch, tap the pond, picnic blanket, signpost or shop, then use the activity button to take over Bob. In Takeover, tap a free activity or press E nearby to start it. Inspecting the shop shows the price. Only the purchase button orders a berry bun for 5 island coins. Steering cancels a pending walk.
 
+In Build, select a flower, tree, sign, lamp or gift box and tap a tile to place it. Choose Erase to highlight the base of each decoration, then tap the highlighted tile. On desktop you can also right-click its base. Quick taps stay in Build without recentering the camera. Placement and removal save automatically in this browser.
+
 ## Start here
 
 | File | Purpose |
