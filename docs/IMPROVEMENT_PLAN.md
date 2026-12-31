@@ -54,7 +54,7 @@ Bob's first parallel task is a visual pass on water and ambient movement. Keep i
 - [ ] Expand furniture and Muse permissions with explicit plot ownership in G4
 - [ ] Muse-created things: Bob/Bot autonomously place/decorate, leave gifts/notes
 - [ ] Relationships/memory: friendship levels, remember yesterday's chat
-- [ ] Daily routines: morning plaza, afternoon activities, evening home, sleep
+- [x] Local daily routines with morning plaza, preferred afternoon activities, evening doorstep visits and sleep
 - [ ] Weather + seasons, festivals/events on the plaza
 - [ ] Inventory, coins, gift-giving economy (within autonomy tiers)
 - [ ] Mini-activities: fishing, bug-catching, treasure hunt, photo mode
