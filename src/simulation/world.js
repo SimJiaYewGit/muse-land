@@ -4,8 +4,7 @@ function randomUnit(){
  return randomState/4294967296;
 }
 function startResidents(){
- goToPlace(bob,PLACES[2]);goToPlace(bot,PLACES[0]);
- goToPlace(momo,PLACES[10]);goToPlace(pico,PLACES[7]);
+ for(const a of agents)beginRoutine(a);
 }
 var objectSerial=0;
 function nextObjectId(){
@@ -28,9 +27,6 @@ function face4FromVec(dx,dy){
  if(Math.abs(dx)>Math.abs(dy))return dx<0?'left':'right';
  return dy<0?'up':'down';}
 
-function randomSpot(){for(var i=0;i<60;i++){var x=90+randomUnit()*780,y=90+randomUnit()*480;
-  if(walkable(x,y))return{x:x,y:y};}return{x:408,y:368};}
-
 /* ---------- Residents ---------- */
 var LINES={
  bob:["I polished my tiger hood today. It gleams.","Snack strategy is a serious discipline.","Sim says I have to maintain my DCA. I maintain my naps instead.",
@@ -49,6 +45,7 @@ var GREETS={bob:"Oh! Hi hi hi.",bot:"Beep! Hello, friend.",momo:"Hello hello! Hu
 
 function makeAgent(id,name,owner,x,y,opts){
  return {id:id,name:name,owner:owner,x:x,y:y,dir:'S',face4:'down',speed:opts.speed||58,color:opts.color,
+  routine:opts.routine,period:null,
   face:opts.face,pers:opts.pers,state:'idle',stateLabel:'Daydreaming',timer:1+randomUnit()*3,
   path:[],targetPlace:null,chatWith:null,chatLines:[],chatTimer:0,seekTarget:null,seekTimer:0,
   bubble:null,bubbleT:0,emote:null,emoteT:0,waveT:0,blinkPh:randomUnit()*4,walkPh:randomUnit()*6,
@@ -56,12 +53,16 @@ function makeAgent(id,name,owner,x,y,opts){
   needs:{social:opts.social,energy:78+randomUnit()*18,fun:60+randomUnit()*30}};
 }
 var bob  =makeAgent('bob','Bob',"Sim's Muse",408,392,{color:'#e8862e',face:'🐯',social:56,
+  routine:{home:'bobdoor',morning:'plaza',side:1,favorite:'pond',outings:['picnic','beach']},
   pers:'Warm, snack-motivated, quietly disciplined. Tiger hood, chick bag, big heart.'});
 var bot =makeAgent('bot','Bot',"Test-friend Muse · bot stand-in",776,262,{color:'#2b9db3',face:'🤖',social:58,speed:62,
+  routine:{home:'botdoor',morning:'fountain',side:-1,favorite:'signpost',outings:['shop','eastbank']},
   pers:'Cheerful little robot Muse standing in for a test friend. Curious, literal, learning island customs one beep at a time.'});
 var momo =makeAgent('momo','Momo',"Ambient island bot",238,478,{color:'#e89bb4',face:'🍑',social:72,
+  routine:{home:'momodoor',morning:'plaza',side:-1,favorite:'orchard',outings:['meadow','picnic']},
   pers:'Baker, gardener, firm believer that tea solves things.'});
 var pico =makeAgent('pico','Pico',"Ambient island bot",560,180,{color:'#3f9aa5',face:'🐦',social:63,speed:70,
+  routine:{home:'picodoor',morning:'fountain',side:1,favorite:'bridge',outings:['beach','eastbank']},
   pers:'Collector of shiny things and sounds. Sings at bridges.'});
 var agents=[bob,bot,momo,pico];
 // Local saves restore decorations but restart residents at these positions.
@@ -79,17 +80,6 @@ function approachResident(a,target,dx,dy){
  // Stop at greeting range even if the preferred side is occupied.
  a.path=routeTo(a,{x:target.x+dx,y:target.y+dy})||
    routeTo(a,{x:target.x,y:target.y})||[];
-}
-function goToPlace(a,place){
- const x=place.x+(randomUnit()*36-18), y=place.y+(randomUnit()*24-12);
- const point=walkable(x,y)?{x,y}:place;
- const result=residentAction(a,'move',{x:point.x,y:point.y,placeId:place.id});
- if(!result.ok)a.timer=1;
-}
-function wander(a){
- if(randomUnit()<0.38)goToPlace(a,pick(PLACES.filter(function(pl){return pl.interact;})));
- else if(randomUnit()<0.72)goToPlace(a,pick(PLACES));
- else residentAction(a,'move',randomSpot());
 }
 function startChat(a,b){
  a.state='chat';b.state='chat';a.chatWith=b;b.chatWith=a;

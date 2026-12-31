@@ -122,8 +122,12 @@ $('pauseBtn').addEventListener('click',function(){
  $('pauseBtn').setAttribute('aria-pressed',paused?'true':'false');
  $('pausedTag').classList.toggle('show',paused);
 });
-$('dayBtn').addEventListener('click',function(){clockMin=10*60;logSimple('☀️','Island clock set to morning.');});
-$('nightBtn').addEventListener('click',function(){clockMin=21*60+30;logSimple('🌙','Island clock set to night — lamps on, Bot’s antenna glowing.');});
+const clockButtons=document.querySelectorAll('[data-period]');
+clockButtons.forEach(btn=>btn.addEventListener('click',()=>{
+ setIslandPeriod(btn.dataset.period);
+ refreshClock();
+ logSimple('🕰️','Island clock set to '+btn.dataset.period+'.');
+}));
 $('polGift').addEventListener('change',function(){
  policy.gift=this.checked;
  logSimple('🛡️','Policy updated: accept small gifts '+(this.checked?'<b>ON</b>':'<b>OFF</b>')+'.');saveState();});
@@ -352,6 +356,7 @@ $('sayForm').addEventListener('submit',function(e){
 
 /* ---------- Inspector & clock ---------- */
 function moodOf(a){
+ if(a.state==='sleep')return'Resting';
  if(a.needs.social<30)return'Lonely — wants company';
  if(a.needs.energy<35)return'Sleepy';
  if(a.needs.fun>75&&a.needs.social>60)return'Content & sparkly ✨';
@@ -365,6 +370,7 @@ function refreshInspector(force){
  $('inspName').textContent=a.name;
  $('inspOwner').textContent=a.owner;
  $('inspState').textContent=a.stateLabel;
+ $('inspRoutine').textContent=driver==='owner'?'On hold during takeover':routineSummary(a);
  $('inspFacing').textContent=DIRNAME[a.face4||'down'];
  $('inspMood').textContent=moodOf(a);
  $('inspPers').textContent=a.pers;
@@ -380,8 +386,12 @@ function refreshInspector(force){
 }
 function refreshClock(){
  var h=clockMin/60;
+ for(const btn of clockButtons){
+   const current=btn.dataset.period===islandPeriod()?'time':'false';
+   if(btn.getAttribute('aria-current')!==current)btn.setAttribute('aria-current',current);
+ }
  $('clockTime').textContent=fmtClock(clockMin);
  $('clockIcon').textContent=(h>=6&&h<18.5)?'☀️':'🌙';
  $('clockPhase').textContent=h<5?'Deep night':h<7?'Dawn':h<11?'Morning':h<14?'Midday':
-   h<17?'Afternoon':h<19.5?'Golden hour':h<22?'Evening':'Night';
+   h<17?'Afternoon':h<18?'Golden hour':h<21?'Evening':'Night';
 }

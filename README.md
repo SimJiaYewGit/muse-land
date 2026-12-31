@@ -29,6 +29,19 @@ Choose **Take over** to steer with the joystick, keyboard or taps. Bob stops his
 
 Choose **Give Bob control**, Watch, Build or Asleep to hand back control. Bob also resumes after a minute without input or a 30-second gap in the game's heartbeat. A countdown appears during the final ten idle seconds. The digest summarizes chat activity, interactions and coin changes without copying your conversation. This is local simulation with one playable owner and no connection to a live Muse.
 
+## Watch a day on the island
+
+Tap a resident to compare **Doing** with **Routine**. Open **Settings → Island clock** to jump between periods. One uninterrupted day takes 16 minutes of active play. Reloading starts at 10 AM. Routines and the clock are session-only.
+
+| Island time | What to look for |
+| --- | --- |
+| 06:00–12:00 | The residents meet around the plaza and fountain, then explore. |
+| 12:00–18:00 | Bob likes fishing, Bot reads notices, Momo visits the orchard and Pico enjoys the bridge. Low energy can prompt a picnic instead. |
+| 18:00–21:00 | Everyone heads to their own doorstep. Autonomous building stops. |
+| 21:00–06:00 | Residents sleep and regain energy. Their homes have no interiors yet. |
+
+Try taking over Bob before jumping to Night. He stays under your control while the others head home. Release him to resume the current routine. The owner's **Asleep** switch separately controls digest behaviour.
+
 ## Build and verify
 
 The root index.html is a generated standalone file. Play it without Python or internet access. To change it, edit the source, then run these commands from the repository root with Python 3.9+ (standard library only).
@@ -43,7 +56,8 @@ The second command verifies the checked-in bytes without modifying them. The bui
 | Edit | Source |
 | --- | --- |
 | Layout and styling | src/page.html and src/island.css |
-| Geography, resident data and routines | src/simulation/map.js and world.js |
+| Geography and resident profiles | src/simulation/map.js and world.js |
+| Daily schedule, preferences and needs | src/simulation/routines.js and movement.js |
 | Route planning and protected destinations | src/simulation/navigation.js |
 | Scripted inbox, policy and digest outcomes | src/simulation/events.js |
 | Command queue, permissions and event history | src/simulation/actions.js |

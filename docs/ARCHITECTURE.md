@@ -128,6 +128,14 @@ G1 uses the same terrain definition for routes and placement. The simulation cac
 
 Before accepting a solid object, check the bridge, current resident positions, spawn positions, active goals, home entrances, places and interaction stands. Compare their access to the plaza with and without the candidate. Previously isolated points in older saves do not veto unrelated edits. Replan active walks after acceptance. Flowers remain passable. Owners can use all five tools and erase in Build. Residents can only place nearby flowers and gifts. The check runs inside the command boundary for both.
 
+### Local daily routines
+
+G2 evaluates one current period from the simulation clock. Profiles supply a home, meeting point, favourite and alternatives. The routine planner submits movement through the existing resident command path. Low energy prioritises a snack. Idle residents can seek company or revisit their favourite when bored. Other outings use the seeded simulation sequence. Travel drains energy faster than standing still.
+
+Control, scripted decisions, locked events and conversations take priority over replanning. The next free tick evaluates the current period without enqueuing missed visits. Evening and night use the existing doorstep coordinates. Ambient building stops during those periods. Simulated events remain explicitly triggerable. Resident sleep is separate from owner availability and digest policy.
+
+Clock shortcuts change simulated time of day without advancing elapsed time, leases or pending events. The clock, resident phases and needs stay out of the six-field local save. No external scheduler, real Muse decision or background process drives this behaviour.
+
 ## 5. Control, autonomy and trust
 
 **Watch** changes the camera and UI only. **Takeover** acquires temporary control of one resident. **Build** selects a tool and still requires a permitted actor. Opening a palette cannot bypass control or grant land rights.

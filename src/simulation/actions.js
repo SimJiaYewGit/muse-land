@@ -126,6 +126,7 @@ function applyAction(source,actor,action,args){
  const building=action==='place'||action==='erase';
  if(owner && mode!==(building?'build':'takeover'))return 'forbidden';
  if(!owner && isOwnerControlled(actor))return 'controlled';
+ if(source.kind==='ambient'&&actor.state==='sleep'&&islandPeriod()==='night')return 'busy';
  if(!owner && driverFor(actor)==='scripted' && action!=='decide')return 'busy';
  if(actor.eventLock)return 'busy';
  if(!Object.hasOwn(fieldsByAction,action) ||

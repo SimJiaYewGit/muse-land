@@ -1,5 +1,13 @@
 # Muse-Land implementation status
 
+## G2 · Daily routines · 2026-12-31
+
+Build `e72d9a9` gives all four local residents a meeting spot, favourite outing, alternate activities and a doorstep. Energy, fun and social needs affect decisions. Settings includes four clock shortcuts. The inspector shows the resident's current activity and usual routine. A day lasts 16 minutes of active simulation. Clock, routines and needs reset on reload. Sleep is visible outside the house until G4 interiors exist. The live Space has not been updated for G2.
+
+All 33 headless tests and the export check passed. A full uninterrupted day covered all four favourites, home arrival, sleeping and the next morning. Other checks covered needs, timed events, overnight building suppression and skipping missed outings during takeover.
+
+Windows Chrome offline with GPU disabled passed the portrait afternoon inspector, desktop evening arrivals, sleep, morning restart and existing gameplay checks. The clock buttons now use a two-column layout in Settings. Five-second Watch samples averaged 60 FPS with no gaps above 50 ms. At 390 × 844 p95 frame interval was 16.8 ms and p95 synchronous work was 1.2 ms. At 1440 × 900 those values were 16.7 ms and 1.3 ms. Physical phone verification is pending.
+
 ## G1 · World integrity · 2026-12-31
 
 Build `c2b0504` checks access for both resident and owner placements. Solid objects cannot cover a resident, spawn, active destination, entrance or activity stand, occupy the bridge, or cut off the last mapped route to the plaza. Walkers detour around obstacles and replan when a solid decoration appears. Bot starts on open ground west of Pico's house. An unsuccessful scripted approach now closes after 14 simulation seconds without teleporting Bot or deciding on a question.
@@ -93,7 +101,7 @@ Code also contains object interactions, autonomous decoration, zoom, camera foll
 ## Next checks and milestones
 
 - **Physical phone check pending.** Record the source commit, import method, device, viewport, pinch and pan gestures, chat, build, save/reopen and scripted digest outcome. Portrait emulation covers layout and selected inputs only.
-- After G1 review, start G2 daily routines in the [roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap). Bob's visual pass can run in parallel.
+- After G2 review, start G3 relationships in the [roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap). Bob's visual pass can run in parallel.
 - **F6** completed local regression and performance checks. Hosting and actual Muse trials come later.
 
 Keep the F1 evidence tied to its original commit. Add subsequent test results with the tested revision, environment, observed outcome and unresolved issues. See [architecture](ARCHITECTURE.md) for the design and [backlog](IMPROVEMENT_PLAN.md) for gameplay work.

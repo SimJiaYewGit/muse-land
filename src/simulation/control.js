@@ -64,6 +64,7 @@ function changeControl(next,reason='manual'){
  if(next==='takeover'||previous==='takeover'){
    controlGeneration++;
    if(actor.chatWith)endChat(actor);
+   if(actor.state==='sleep')actor.emoteT=0;
    actor.path=[];actor.targetPlace=null;actor.moving=false;actor.stuckT=0;
    actor.previousX=actor.x;actor.previousY=actor.y;
    actor.state='idle';actor.timer=1.2;actor.stateLabel='Daydreaming';

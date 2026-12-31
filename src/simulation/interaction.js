@@ -93,6 +93,7 @@ function reactToBuild(x,y){
    say(near,pick(['Ooh! The island grows! ✨','New thing! I love new things.','That spot is perfect for that.','Beep of approval!']),3.2);}
 }
 function autonomousBuild(){
+ if(homeTime(islandPeriod()))return;
  var builders=agents.filter(function(a){return (a.id==='bob'||a.id==='bot')&&!a.eventLock&&
    a.state!=='chat'&&driverFor(a)==='ambient';});
  if(!builders.length||placedObjects.length>=120)return;
@@ -107,6 +108,7 @@ function greetNearest(){
  var n=nearestOther(bob);
  if(n.d>150){say(bob,'Nobody close enough to chat… waddle closer!',2.6);return;}
  var o=n.agent;
+ if(o.state==='sleep'){say(bob,'I’ll let '+o.name+' rest.',3);return;}
  faceToward(bob,o.x,o.y);faceToward(o,bob.x,bob.y);
  say(bob,'Hi '+o.name+'! 🐯',2.8);
  if(!o.eventLock&&o.state!=='chat'){
@@ -120,7 +122,7 @@ function speakAsOwner(text){
  say(bob,text,4,'owner');
  emitEffect('log','💬','Sim (as Bob): “'+text.replace(/</g,'&lt;')+'”');
  var n=nearestOther(bob);
- if(n.d<170&&!n.agent.eventLock&&n.agent.state!=='chat'){
+ if(n.d<170&&!n.agent.eventLock&&n.agent.state!=='chat'&&n.agent.state!=='sleep'){
    var o=n.agent;faceToward(o,bob.x,bob.y);
    schedule(1.6,function(){if(!residentAction(o,'say',{text:pick(REPLIES)}).ok)return;
      o.needs.social=clamp(o.needs.social+24,0,100);});
