@@ -3,17 +3,19 @@ const clockPresets={morning:600,afternoon:840,evening:1110,night:1290};
 function setIslandPeriod(period){
  if(Object.hasOwn(clockPresets,period))clockMin=clockPresets[period];
 }
-function islandPeriod(){
- if(clockMin<360||clockMin>=1260)return 'night';
+function islandPeriod(a){
+ const shift=a?{early:-30,standard:0,late:30}[a.profile.preferredRoutine]:0;
+ if(clockMin<360+shift||clockMin>=1260+shift)return 'night';
  if(clockMin<720)return 'morning';
- return clockMin<1080?'afternoon':'evening';
+ return clockMin<1080+shift?'afternoon':'evening';
 }
 function homeTime(period){return period==='evening'||period==='night';}
 function routineSummary(a){
- const favorite=PLACES.find(p=>p.id===a.routine.favorite);
- switch(islandPeriod()){
+ const favoriteId=favoritePlace(a.profile);
+ const favorite=PLACES.find(p=>p.id===favoriteId);
+ switch(islandPeriod(a)){
    case 'morning':return 'Morning · Meet at the plaza';
-   case 'afternoon':return 'Favourite · '+favorite.act;
+   case 'afternoon':return favorite?'Favourite · '+favorite.act:'Afternoon · Explore the island';
    case 'evening':return 'Evening · Wind down at home';
    case 'night':return 'Night · Rest at home';
  }
@@ -23,16 +25,32 @@ function routineDestination(a,period,first){
  const plan=a.routine;
  if(homeTime(period))return plan.home;
  if(a.needs.energy<38)return 'picnic';
- if(first)return period==='morning'?plan.morning:plan.favorite;
- if(a.needs.fun<45&&a.targetPlace?.id!==plan.favorite)return plan.favorite;
+ if(first&&period==='morning')return plan.morning;
  const options=period==='morning'?['plaza','fountain','meadow','picnic','orchard']:
-   [plan.favorite,...plan.outings];
- return pick(options.filter(id=>id!==a.targetPlace?.id));
+   Object.keys(outingTopics);
+ const choices=[];
+ for(const id of options){
+   const place=PLACES.find(p=>p.id===id);
+   if(!walkable(place.x,place.y))continue;
+   choices.push({id,score:outingScore(a,place,period,first)});
+ }
+ if(!choices.length)return plan.morning;
+ choices.sort((a,b)=>b.score-a.score);
+ if(first||a.needs.fun<45)return choices[0].id;
+ // A seeded softmax keeps lower-ranked outings possible without flattening preferences.
+ const temperature=9+8*a.profile.traits.curiosity;
+ const weights=choices.map(c=>Math.exp((c.score-choices[0].score)/temperature));
+ let draw=randomUnit()*weights.reduce((sum,w)=>sum+w,0);
+ for(let i=0;i<choices.length;i++){
+   draw-=weights[i];
+   if(draw<0)return choices[i].id;
+ }
+ return choices[0].id;
 }
 
 function beginRoutine(a){
  if(a.state==='sleep')a.emoteT=0;
- const period=islandPeriod();
+ const period=islandPeriod(a);
  const id=routineDestination(a,period,period!==a.period);
  const place=PLACES.find(p=>p.id===id);
  // Several residents share the square. Give them space around the meeting point.
@@ -51,7 +69,7 @@ function beginRoutine(a){
 }
 
 function restAtHome(a){
- const sleeping=islandPeriod()==='night';
+ const sleeping=islandPeriod(a)==='night';
  a.state=sleeping?'sleep':'home';
  a.stateLabel=sleeping?'Sleeping at home':'Relaxing on the doorstep';
  a.moving=false;

@@ -189,7 +189,9 @@
   .insphead .own{color:var(--muted);font-size:.8rem;font-weight:800}
   .inspgrid{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.88rem;margin-top:11px;line-height:1.45}
   .inspgrid dt{color:var(--muted);font-weight:900}
-  .inspgrid dd{margin:0;font-weight:800}
+  .inspgrid dd{margin:0;font-weight:800;overflow-wrap:anywhere}
+  #inspInterests{color:var(--leaf-d);text-transform:capitalize}
+  @media (prefers-color-scheme: dark){#inspInterests{color:#a9dd94}}
   .need{display:grid;grid-template-columns:62px 1fr 34px;align-items:center;gap:8px;font-size:.82rem;font-weight:900;margin-top:7px}
   .needbar{height:10px;background:var(--chip);border-radius:99px;overflow:hidden}
   .needbar i{display:block;height:100%;border-radius:99px;transition:width .4s}

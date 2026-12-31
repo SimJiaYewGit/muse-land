@@ -373,7 +373,10 @@ function refreshInspector(force){
  $('inspRoutine').textContent=driver==='owner'?'On hold during takeover':routineSummary(a);
  $('inspFacing').textContent=DIRNAME[a.face4||'down'];
  $('inspMood').textContent=moodOf(a);
- $('inspPers').textContent=a.pers;
+ $('inspPers').textContent=a.profile.socialStyle;
+ $('inspInterests').textContent=a.profile.interests.map(i=>i.label).join(' · ');
+ $('inspGoal').textContent=a.profile.aspirations[0]||'Exploring the island';
+ $('inspRhythm').textContent={early:'Early bird',standard:'Regular hours',late:'Night owl'}[a.profile.preferredRoutine];
  var face=$('inspFace');
  if(a.id==='bob')face.innerHTML='<img src="{{bob-portrait}}" alt="Bob — exact Muse portrait">';
  else if(a.id==='bot')face.innerHTML='<img src="{{bot-portrait}}" alt="Bot portrait">';

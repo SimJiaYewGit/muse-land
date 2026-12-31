@@ -93,10 +93,12 @@ function reactToBuild(x,y){
    say(near,pick(['Ooh! The island grows! ✨','New thing! I love new things.','That spot is perfect for that.','Beep of approval!']),3.2);}
 }
 function autonomousBuild(){
- if(homeTime(islandPeriod()))return;
- var builders=agents.filter(function(a){return (a.id==='bob'||a.id==='bot')&&!a.eventLock&&
-   a.state!=='chat'&&driverFor(a)==='ambient';});
- if(!builders.length||placedObjects.length>=120)return;
+ const available=agents.filter(a=>(a.id==='bob'||a.id==='bot')&&!a.eventLock&&
+   !homeTime(islandPeriod(a))&&driverFor(a)==='ambient');
+ if(!available.length||placedObjects.length>=120)return;
+ const builders=available.filter(a=>a.state!=='chat');
+ // Let conversations finish before retrying a missed daytime build opportunity.
+ if(!builders.length){autoBuildT=8;return;}
  var a=pick(builders),type=randomUnit()<0.68?'flower':'gift';
  for(var i=0;i<24;i++){
    var x=snapTile(a.x+(randomUnit()*170-85)),y=snapTile(a.y+(randomUnit()*110-40));
@@ -124,7 +126,7 @@ function speakAsOwner(text){
  var n=nearestOther(bob);
  if(n.d<170&&!n.agent.eventLock&&n.agent.state!=='chat'&&n.agent.state!=='sleep'){
    var o=n.agent;faceToward(o,bob.x,bob.y);
-   schedule(1.6,function(){if(!residentAction(o,'say',{text:pick(REPLIES)}).ok)return;
+   schedule(1.6,function(){if(!residentAction(o,'say',{text:smallTalk(o)}).ok)return;
      o.needs.social=clamp(o.needs.social+24,0,100);});
  }
 }

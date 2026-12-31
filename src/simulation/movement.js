@@ -32,7 +32,7 @@ function updateAgent(a,dt,ambient){
  if(a.emoteT>0)a.emoteT-=dt;
  if(a.waveT>0)a.waveT-=dt;
  const resting=a.state==='sleep'||a.state==='home';
- if(!resting)a.needs.social=clamp(a.needs.social-dt*0.5,0,100);
+ if(!resting)a.needs.social=clamp(a.needs.social-dt*(0.26+0.4*a.profile.traits.sociability),0,100);
  a.needs.energy=clamp(a.needs.energy-dt*(a.moving?0.28:0.16),0,100);
  if(!resting)a.needs.fun=clamp(a.needs.fun-dt*0.3,0,100);
  if(a.socialCd>0)a.socialCd-=dt;
@@ -70,7 +70,7 @@ function updateAgent(a,dt,ambient){
    return;
  }
  // The current period takes effect after a conversation, event or takeover ends.
- if(a.state!=='chat'&&a.period!==islandPeriod()){
+ if(a.state!=='chat'&&a.period!==islandPeriod(a)){
    beginRoutine(a);
    return;
  }
@@ -83,11 +83,11 @@ function updateAgent(a,dt,ambient){
   case 'idle':
    a.moving=false;a.timer-=dt;
    if(!ambient)break;
-   if(!homeTime(a.period)&&a.needs.energy>=38&&a.needs.social<42&&a.socialCd<=0){
-     var n=nearestOther(a);
-     if(n.agent&&n.agent.state!=='sleep'){
-       a.state='seek';a.seekTarget=n.agent;a.seekTimer=0;
-       a.stateLabel='Feeling social — seeking '+n.agent.name;
+   if(!homeTime(a.period)&&a.needs.energy>=38&&a.needs.social<companyThreshold(a)&&a.socialCd<=0){
+     const friend=socialTarget(a);
+     if(friend){
+       a.state='seek';a.seekTarget=friend;a.seekTimer=0;
+       a.stateLabel='Feeling social — seeking '+friend.name;
        break;
      }
    }
@@ -98,6 +98,10 @@ function updateAgent(a,dt,ambient){
      if(a.targetPlace?.id===a.routine.home&&homeTime(a.period)){
        restAtHome(a);
        break;
+     }
+     if(a.targetPlace){
+       a.recentPlaces.unshift(a.targetPlace.id);
+       a.recentPlaces.length=Math.min(3,a.recentPlaces.length);
      }
      a.state='activity';a.timer=4+randomUnit()*6;
      if(a.targetPlace&&a.targetPlace.interact){
@@ -113,12 +117,12 @@ function updateAgent(a,dt,ambient){
    a.needs.fun=clamp(a.needs.fun+dt*1.6,0,100);
    a.needs.energy=clamp(a.needs.energy+dt*0.12,0,100);
    if(ambient&&randomUnit()<AMBIENT_DT*0.05)residentAction(a,'emote',{symbol:pick(['♪','✦','♥','~'])});
-   if(a.needs.social<38&&a.socialCd<=0){a.timer=0;}
+   if(a.needs.social<companyThreshold(a)-4&&a.socialCd<=0){a.timer=0;}
    if(a.timer<=0){a.state='idle';a.timer=0.6+randomUnit()*1.6;a.stateLabel='Daydreaming';}
    break;
   case 'seek':{
    var tgt=a.seekTarget;
-   if(!tgt||tgt.eventLock||tgt.state==='sleep'||(tgt.state==='chat'&&tgt.chatWith!==a)){
+   if(!tgt||tgt.eventLock||homeTime(islandPeriod(tgt))||tgt.state==='sleep'||(tgt.state==='chat'&&tgt.chatWith!==a)){
      a.state='idle';a.timer=2;a.socialCd=8;a.stateLabel='Daydreaming';break;}
    a.seekTimer-=dt;
    if(a.seekTimer<=0){a.seekTimer=0.6;
@@ -129,7 +133,7 @@ function updateAgent(a,dt,ambient){
      a.path=[];a.moving=false;
      if(isOwnerControlled(tgt)){
        faceToward(a,bob.x,bob.y);say(a,GREETS[a.id]+' '+pick(LINES[a.id]),4);
-       a.needs.social=clamp(a.needs.social+42,0,100);a.socialCd=30;
+       a.needs.social=clamp(a.needs.social+42,0,100);a.socialCd=socialBreak(a);
        a.state='idle';a.timer=3.5;a.stateLabel='Visiting Bob (Sim is driving)';
        emitEffect('log','💬',a.name+' came to chat with Bob while Sim is in control.');
      }else if(tgt.state!=='chat'&&!tgt.eventLock){startChat(a,tgt);}
