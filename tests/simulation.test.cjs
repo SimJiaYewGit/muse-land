@@ -20,6 +20,28 @@ function run(world, seconds, fps) {
   for (let i=0; i<seconds*fps; i++) world.advanceWorld(1000/fps);
 }
 
+test('a full island day across seeds keeps residents in bounds and the inbox usable', () => {
+  for (const seed of [4, 42, 12345]) {
+    const w = island(seed);
+    for (let second=0; second<960; second++) {
+      if (second%30===0) {
+        assert.equal(w.eventBusy,false,`seed ${seed}, second ${second}`);
+        w.triggerEvent(['walkpast','picnic','gift','promise','address'][second/30%5]);
+      }
+      run(w,1,4);
+      w.takeEffects();
+      for (const a of w.agents) {
+        assert.ok(w.inMap(a.x,a.y),`${a.id} at ${second}, seed ${seed}`);
+        if (a.chatWith) assert.equal(a.chatWith.chatWith,a);
+      }
+    }
+    assert.equal(w.eventBusy,false);
+    assert.ok(Math.abs(w.clockMin-600)<0.001);
+    assert.equal(new Set(w.placedObjects.map(o=>o.x+','+o.y)).size,w.placedObjects.length);
+    assert.ok(w.recentEvents().length<=256);
+  }
+});
+
 test('a seeded minute repeats across frame rates, including chat, building and a decision', () => {
   function replay(fps) {
     const w = island();

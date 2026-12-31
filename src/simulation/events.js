@@ -188,7 +188,11 @@ function walkPastNear(pe){
    emitEffect('stage','<b>t₁</b> · significance filter: walk-past, no question, no gift, no dwell → <b>filtered</b>.');
    emitEffect('stage','<b>t₂ —</b> · the Muse <b>never wakes</b>. Bob’s body waved; that’s all this deserved.');
    emitEffect('stage','The cheapest wake is the one that never happens. 🌙');
-   pico.eventLock=false;pico.state='idle';pico.timer=1.5;pico.stateLabel='Daydreaming';
-   pendingEvent=null;eventBusy=false;emitEffect('buttons',true);emitEffect('status');
+   finishWalkPast();
  });
+}
+function finishWalkPast(){
+ pico.path=[];pico.moving=false;pico.eventLock=false;
+ pico.state='idle';pico.timer=1.5;pico.stateLabel='Daydreaming';
+ pendingEvent=null;eventBusy=false;emitEffect('buttons',true);emitEffect('status');
 }

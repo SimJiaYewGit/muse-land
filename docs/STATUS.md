@@ -1,12 +1,25 @@
 # Muse-Land implementation status
 
+## F6 · Regression and performance
+
+The F6 build starts from merged F5 commit `576e1d6`. All 22 [headless tests](../tests/simulation.test.cjs) passed. Three seeded runs each covered a full island day of 960 simulation seconds, with 32 scenarios per run. Seed 42 exposed a blocked walk-past that kept the inbox busy. Pico now ends an unsuccessful approach after 14 simulation seconds without triggering a greeting.
+
+The [offline Chrome check](../tools/smoke.cjs) passed on Windows with GPU acceleration disabled. It covered joystick touch movement and stopping, takeover, manual reply, sleep, release, expiry, placement, chat, zoom, pause and reload of all six save fields. The portrait reply and handoff screens were visually reviewed.
+
+| Watch viewport | Pixel ratio | Mean FPS | 95th percentile frame interval | 95th percentile synchronous work | Gaps over 50 ms |
+| --- | --- | --- | --- | --- | --- |
+| 390 × 844 | 2 | 60 | 16.7 ms | 1.2 ms | 0 |
+| 1440 × 900 | 1 | 60 | 16.7 ms | 1.3 ms | 0 |
+
+Each sample covered five seconds after startup. Frame intervals use animation callback timestamps. Work measures JavaScript execution including Canvas calls and excludes asynchronous painting. These are local comparison baselines. Physical phone performance, battery use and Muse Space import remain open checks.
+
 ## F5 · Local controller handoff
 
 Based on merged F4 commit `50ed76b`. Sim can take over Bob, answer a waiting visitor explicitly, then return control. The inspector identifies the active driver. The game checks inactivity and heartbeat expiry, clears old steering and routes, and records activity counts for the digest. See the [handoff rules](ARCHITECTURE.md#local-controller-handoff) for pending, interrupted and expired decisions.
 
 **Local evidence.** Twenty-one headless tests passed. They cover existing action rules plus chat interruption, peer independence, blocked controller actions, lease expiry during pause, idle timeout, explicit replies, rechecking policy after release and expired questions. Offline Chrome checks used 390 × 844 and 1440 × 900. The portrait test triggered a gift during takeover, replied as Sim without accepting the coins, and returned to Watch. The desktop test covered prior gameplay checks, simulated heartbeat loss and release on sleep.
 
-**Scope.** One browser world and one owner session for Bob. Other players' accounts, simultaneous tabs sharing authority, persistent pending questions, an actual Muse connection and a phone or Space test are unverified. The local browser handles expiry on the next update after suspension.
+**Playtest.** Sim reported F5 worked and approved proceeding. PR #5 merged at `576e1d6`. The local browser handles expiry on the next update after suspension.
 
 ## F4 · Shared actions and events
 
@@ -56,6 +69,6 @@ Code also contains object interactions, autonomous decoration, zoom, camera foll
 ## Next checks and milestones
 
 - **Muse Space check pending.** Record the source commit, import method, device, viewport, touch controls, chat, build, save/reopen and scripted digest outcome on a real phone. Portrait emulation covers layout only. Confirm the offline asset restrictions before changing export behaviour.
-- **F6** covers regression and performance checks. Hosting and actual Muse trials come later.
+- **F6** completed local regression and performance checks. Hosting and actual Muse trials come later.
 
 Keep the F1 evidence tied to its original commit. Add subsequent test results with the tested revision, environment, observed outcome and unresolved issues. See [architecture](ARCHITECTURE.md) for the design and [backlog](IMPROVEMENT_PLAN.md) for gameplay work.

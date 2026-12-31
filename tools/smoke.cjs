@@ -61,6 +61,33 @@ async function until(expression) {
   throw new Error('Timed out waiting for ' + expression);
 }
 
+// Measure actual animation callbacks and synchronous frame work separately.
+async function measureFrames(width) {
+  const result = await evaluate(`new Promise(resolve => {
+    const gaps = [], work = [];
+    const original = frame;
+    let start, previous;
+    frame = timestamp => {
+      start ??= timestamp;
+      const before = performance.now();
+      original(timestamp);
+      if (previous !== undefined) {
+        gaps.push(timestamp - previous);
+        work.push(performance.now() - before);
+      }
+      previous = timestamp;
+      if (timestamp - start >= 5000) {
+        frame = original;
+        const p95 = values => values.sort((a,b) => a-b)[Math.ceil(values.length * .95)-1];
+        resolve({frames:gaps.length, fps:Math.round(1000*gaps.length/(timestamp-start)),
+          p95GapMs:p95(gaps), p95WorkMs:p95(work), gapsOver50ms:gaps.filter(v=>v>50).length});
+      }
+    };
+  })`);
+  console.log('Watch performance', width, result);
+  assert.ok(result.frames > 0);
+}
+
 async function test() {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   ({ sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }));
@@ -70,7 +97,8 @@ async function test() {
     offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0
   });
   for (const [width, height] of [[390, 844], [1440, 900]]) {
-    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width === 390 });
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: width===390?2:1, mobile: width === 390 });
+    await send('Emulation.setTouchEmulationEnabled',{enabled:width===390});
     await send('Page.navigate', { url: pathToFileURL(file).href });
     await until("typeof mode === 'string' && mode === 'watch' && simTime > 0.5 && bobAtlas.naturalWidth && botAtlas.naturalWidth");
     assert.equal(await evaluate('document.documentElement.scrollWidth'), width);
@@ -79,10 +107,18 @@ async function test() {
     await wait(300);
     const { data } = await send('Page.captureScreenshot');
     fs.writeFileSync(path.join(dir, width + '.png'), Buffer.from(data, 'base64'));
+    await measureFrames(width);
     if(width===390){
       await evaluate("modeTake.click(); document.querySelector('[data-ev=gift]').click()");
       await until("pendingEvent?.stage==='held' && !replyHeld.hidden");
       assert.ok(await evaluate("joystick.getBoundingClientRect().right < ownerDock.getBoundingClientRect().left"));
+      const point=await evaluate("({x:joystick.offsetLeft+56,y:joystick.offsetTop+56})");
+      const startX=await evaluate('bob.x');
+      await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+      await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:point.x+40,y:point.y}]});
+      await until('bob.x>'+startX);
+      await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await until('!joy.active && !bob.moving');
       const shot = await send('Page.captureScreenshot');
       fs.writeFileSync(path.join(dir,'handoff.png'),Buffer.from(shot.data,'base64'));
       await evaluate("replyHeld.click()");
@@ -110,11 +146,12 @@ async function test() {
   assert.ok(await evaluate("recentEvents().some(e=>e.type==='ResidentSpoke' && e.controller==='owner')"));
   const time = await evaluate('performance.timeOrigin');
   // Finish the outgoing session before installing an F2-format save for the next one.
-  await evaluate("pauseBtn.click(); flushEffects(); const saved=JSON.parse(localStorage.getItem(SAVE_KEY)); saved.polGift=false; saved.polAvail=true; saved.coins=73; localStorage.setItem(SAVE_KEY,JSON.stringify(saved))");
+  await evaluate("pauseBtn.click(); flushEffects(); const saved=JSON.parse(localStorage.getItem(SAVE_KEY)); saved.polGift=false; saved.polAvail=true; saved.coins=73; saved.choice='fishing'; saved.digest=[{tier:'g',text:'Saved note',when:'10:00'}]; localStorage.setItem(SAVE_KEY,JSON.stringify(saved))");
   await send('Page.reload');
   await until("performance.timeOrigin !== " + time + " && typeof mode === 'string' && mode === 'watch'");
   assert.deepEqual(await evaluate('placedObjects.map(o => [o.type,o.x,o.y])'), [['flower', 464, 464]]);
   assert.deepEqual(await evaluate('[policy.gift,policy.availability,polGift.checked,polAvail.checked,coins]'), [false,true,false,true,73]);
+  assert.deepEqual(await evaluate('[day2Choice,digestItems[0].text]'), ['fishing','Saved note']);
   assert.equal(await evaluate("editTile(464,464,true); placedObjects.length"), 1);
   assert.equal(await evaluate("modeBuild.click(); editTile(464,464,true); flushEffects(); modeWatch.click(); placedObjects.length"), 0);
   assert.ok(await evaluate("const rect=canvas.getBoundingClientRect(); const target=screenToWorld(rect.left+135,rect.top+220); zoomAt(1.1,rect.left+135,rect.top+220); dist(target,screenToWorld(rect.left+135,rect.top+220))<1e-6"));

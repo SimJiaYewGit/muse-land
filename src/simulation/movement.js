@@ -39,9 +39,15 @@ function updateAgent(a,dt,ambient){
    if(a.state==='event'){
      var done=moveAlongPath(a,dt,1.75);
      if(pendingEvent&&pendingEvent.kind==='walkpast'){
-       if(dist(pico,bob)<78&&pendingEvent.stage==='approach')walkPastNear(pendingEvent);
-       else if(done){pico.eventLock=false;pico.state='idle';pico.timer=1;
-         if(pendingEvent&&pendingEvent.stage==='approach')walkPastNear(pendingEvent);}
+       const visit=pendingEvent;
+       if(visit.stage==='approach'){
+         visit.stageT+=dt;
+         if(dist(pico,bob)<78)walkPastNear(visit);
+         else if(done||visit.stageT>=14){
+           emitEffect('stage','Pico stayed out of greeting range. No question or wake-up.');
+           finishWalkPast();
+         }
+       }
      }else if(pendingEvent&&pendingEvent.stage==='approach'){
        pendingEvent.stageT+=dt;
        // keep heading for Bob if he moved (takeover)

@@ -23,5 +23,6 @@ Applies to Bob, Codex and human contributors across this repository. Read [READM
 - Edit src/ and assets/, run `python tools/build.py`, then `python tools/build.py --check`. Commit index.html with its inputs. Resolve conflicts in the source and regenerate the export. Never hand-edit generated HTML or commit a Space export over the source.
 - Test changed rules headlessly where available. Check visible changes on desktop and mobile. Record which builds actually ran in Muse.
 - Run `node --test tests/simulation.test.cjs` for simulation changes. Keep src/simulation/ runnable with only a seed and elapsed time. Drain its effects outside the tick and draw from the detached view.
+- For changes to rendering or input, run the offline browser check from README and compare frame intervals under the same conditions. Record the device and viewport with measurements.
 - Update decisions and implementation status with changes. Keep progress out of this file. Never commit private trial data or publish without authorization.
 - Start each change from current main on a short branch. Follow the [pull request workflow](README.md#working-together). Preserve other contributors' changes.

@@ -97,6 +97,8 @@ Autonomous path following, dialogue reactions and animation are still simulation
 
 ### Local controller handoff
 
+The walk-past demo ends when Pico reaches greeting range, finishes the route or spends 14 simulation seconds approaching. Only a close pass triggers the greeting. All exits release the scenario lock so a blocked route cannot prevent later questions.
+
 [control.js](../src/simulation/control.js) manages a single local owner session. Each resident's view exposes its current driver and presence. Sim can watch Bob without steering him. Bob uses ambient routines except while the scripted mind is deciding or the owner holds control. Bot, Momo and Pico keep their own routines. The F4 Muse source is still a test double.
 
 | Transition | Simulation outcome |
