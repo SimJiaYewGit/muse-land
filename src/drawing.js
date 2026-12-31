@@ -451,6 +451,15 @@ function draw(view,t){
    for(var gx=0;gx<=W;gx+=TILE){ctx.moveTo(gx,0);ctx.lineTo(gx,H);}
    for(var gy=0;gy<=H;gy+=TILE){ctx.moveTo(0,gy);ctx.lineTo(W,gy);}
    ctx.stroke();
+   if(buildTool==='erase'){
+     ctx.strokeStyle='#fff5dc';ctx.lineWidth=3;
+     ctx.fillStyle='rgba(195,49,36,.45)';
+     placedObjects.forEach(function(o){
+       const x=o.x-TILE/2+2,y=o.y-TILE/2+2;
+       ctx.fillRect(x,y,TILE-4,TILE-4);
+       ctx.strokeRect(x,y,TILE-4,TILE-4);
+     });
+   }
    if(hoverPos){
      var hx=snapTile(hoverPos.x),hy=snapTile(hoverPos.y);
      ctx.strokeStyle='rgba(242,179,61,.95)';ctx.lineWidth=3;

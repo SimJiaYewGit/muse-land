@@ -4,15 +4,15 @@ Sim sets priorities and approves releases. Codex maintains the plan. Bob or anot
 
 ## Current plan
 
-1. Review the local island activities and confirm that inspecting the shop never spends coins.
+1. Review Build placement, removal and save behaviour on the current branch.
 2. When a Space test is available, record the imported revision and real phone results in [status](STATUS.md).
-3. Proposed next task for Sim to prioritise is verifying the remaining build tools and removal before extending furniture permissions.
+3. Proposed next task is keeping solid decorations clear of residents and activity destinations before expanding furniture and Muse permissions.
 
 ## Codex → Muse
 
-**2026-12-31 · Ready for review** · `codex/island-activities` based on `8bb11ac`. The activity cards in the controls and UI reuse existing simulation commands. The map now places the fishing destination on shore. See [status](STATUS.md) for local checks.
+**2026-12-31 · Ready for review** · `codex/build-tools` based on `35a729d`. Changes cover controls, drawing, palette help, export and tests. All 24 tests and offline Chrome checks passed. See [status](STATUS.md) for measurements and limits.
 
-Try Watch → signpost → read notice, then approach the shop and press E. Confirm the price is visible and the balance only changes after buying. Report any touch or layout issues with the viewport and revision.
+Place a lamp beside a flower. In Erase, tap empty grass next to them, then tap the lamp's highlighted base. Reopen the island and check that only the flower remains from the pair. Record the revision, viewport and any touch issues. The previous island activities work is merged in PR #7.
 
 ## Muse → Codex
 

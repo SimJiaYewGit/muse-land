@@ -87,7 +87,7 @@ F4 implements [actions.js](../src/simulation/actions.js) for one local world. Th
 | Action | Local rules and outcome |
 | --- | --- |
 | place | Integer column and row. Build allows all five tools. Residents may place flowers or gifts within 128 world units. Check terrain, plaza clearance, occupancy and the 120-object cap. First valid request wins. Existing saves are preserved. |
-| erase | Owner in Build only. Resolve the selected object ID so a retry cannot remove a replacement. |
+| erase | Owner in Build only. The input layer resolves the exact snapped base tile to an object ID. Empty tiles never select a neighbour. The simulation erases by ID so a retry cannot remove a replacement. |
 | move, steer | Valid walkable world destinations start movement. Takeover also accepts keyboard and joystick steering. A movement event indicates a path was started. Arrival and interaction are separate. |
 | interact | Resolve the target ID and check reach again on arrival. Only the owner can buy at the shop. Resident browsing is free. |
 | say, greet, emote | Validate text or symbol and attribute it to the bound resident. Greet is the local owner's proximity shortcut. |
