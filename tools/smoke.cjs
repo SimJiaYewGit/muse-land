@@ -161,6 +161,18 @@ async function test() {
       await buildClick(496,496,'touch');
       await until('placedObjects.length===0');
       await evaluate('flushEffects(); modeWatch.click()');
+      await evaluate("document.querySelector('[data-tab=settings]').click(); dayBtn.scrollIntoView({block:'center'})");
+      await wait(450);
+      const clockShot=await send('Page.captureScreenshot');
+      fs.writeFileSync(path.join(dir,'clock.png'),Buffer.from(clockShot.data,'base64'));
+      await evaluate("document.querySelector('[data-period=afternoon]').click(); drawerClose.click()");
+      await until("bob.period==='afternoon'");
+      await evaluate("canvasTap(bob.x,bob.y-30)");
+      await until("inspCard.classList.contains('show') && inspRoutine.textContent.includes('Fishing')");
+      await wait(400);
+      const routineShot=await send('Page.captureScreenshot');
+      fs.writeFileSync(path.join(dir,'routine.png'),Buffer.from(routineShot.data,'base64'));
+      await evaluate("inspClose.click(); dayBtn.click()");
     }
     console.log('Offline Watch and fonts passed', width);
   }
@@ -236,6 +248,16 @@ async function test() {
     await until("!pendingInteract && objHint.textContent.length>0 && recentEvents().some(e=>e.controller==='owner' && e.type==='ObjectInteracted' && e.target==='"+id+"')");
   }
   assert.ok(await evaluate("modeTake.click(); asleepBtn.click(); mode==='watch' && asleep && ownerDock.hidden"));
+  await evaluate("objClose.click(); document.querySelector('[data-period=evening]').click()");
+  await until("agents.every(a=>a.state==='home')");
+  await evaluate("nightBtn.click()");
+  await until("agents.every(a=>a.state==='sleep')");
+  await evaluate("canvasTap(bob.x,bob.y-30)");
+  await until("inspState.textContent.includes('Sleeping')");
+  const sleeping=await send('Page.captureScreenshot');
+  fs.writeFileSync(path.join(dir,'sleep.png'),Buffer.from(sleeping.data,'base64'));
+  await evaluate("dayBtn.click()");
+  await until("agents.every(a=>a.period==='morning' && a.state!=='sleep')");
   assert.deepEqual(failures, []);
   console.log('Gameplay, manual reply, release, expiry and sleep passed. No external requests or script errors.');
 }

@@ -8,7 +8,7 @@ const vm = require('node:vm');
 function island(islandSeed = 12345) {
   const world = vm.createContext({ islandSeed });
   vm.runInContext("Math.random = () => { throw Error('unexpected randomness') }; Date = undefined", world);
-  for (const name of ['map', 'navigation', 'world', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
+  for (const name of ['map', 'navigation', 'world', 'routines', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
     const filename = path.resolve(__dirname, '../src/simulation', name + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf8'), world, { filename });
   }
@@ -59,6 +59,76 @@ test('a seeded minute repeats across frame rates, including chat, building and a
   const reference = replay(60);
   assert.equal(replay(30), reference);
   assert.equal(replay(144), reference);
+});
+
+test('one uninterrupted island day visits the square, favourites, homes and sleep',()=>{
+  const w=island(42);
+  const destinations=()=>Array.from(w.agents,a=>a.targetPlace?.id);
+  assert.deepEqual(destinations(),['plaza','fountain','plaza','fountain']);
+  const visited=new Set();
+  for(let second=0;second<960;second++){
+    run(w,1,4);
+    for(const a of w.agents){
+      if(a.period==='afternoon'&&a.state==='activity'&&a.targetPlace?.id===a.routine.favorite)
+        visited.add(a.id);
+      if(second===370||second===500){
+        assert.equal(a.state,second===370?'home':'sleep',a.id);
+        assert.equal(a.targetPlace.id,a.routine.home);
+        assert.equal(w.dist(a,a.targetPlace),0);
+      }
+    }
+  }
+  assert.deepEqual([...visited].sort(),['bob','bot','momo','pico']);
+  assert.ok(w.agents.every(a=>a.period==='morning'));
+});
+
+test('needs change the next plan and sleeping residents rest without building',()=>{
+  const w=island();
+  w.bob.needs.energy=20;
+  w.setIslandPeriod('afternoon');
+  run(w,1,4);
+  assert.equal(w.bob.targetPlace.id,'picnic');
+  w.bob.needs.energy=60;
+  w.bob.needs.fun=10;
+  assert.equal(w.routineDestination(w.bob,'afternoon',false),'pond');
+  Object.assign(w.bob,{state:'idle',socialCd:0});
+  w.bob.needs.social=10;
+  w.updateAgent(w.bob,0.05,true);
+  assert.equal(w.bob.state,'seek');
+  w.setIslandPeriod('night');
+  run(w,20,4);
+  assert.ok(w.agents.every(a=>a.state==='sleep'));
+  const energy=w.bob.needs.energy;
+  const before=w.placedObjects.length;
+  w.autonomousBuild();
+  run(w,10,4);
+  assert.ok(w.bob.needs.energy>energy);
+  assert.equal(w.placedObjects.length,before);
+  assert.equal(w.residentAction(w.bot,'say',{text:'hello'}).reason,'busy');
+  w.changeControl('takeover');
+  assert.ok(w.ownerAction('move',{x:464,y:464}).ok);
+  w.changeControl('watch');
+  run(w,5,4);
+  assert.equal(w.bob.state,'sleep');
+});
+
+test('takeover skips missed outings, then morning resumes after night',()=>{
+  const w=island();
+  w.changeControl('takeover');
+  const start=[w.bob.x,w.bob.y];
+  for(const period of ['afternoon','evening','night']){
+    w.setIslandPeriod(period);
+    run(w,1,4);
+    assert.deepEqual([w.bob.x,w.bob.y],start);
+    assert.equal(w.controllerView(w.bob).driver,'owner');
+  }
+  w.changeControl('watch');
+  run(w,15,4);
+  assert.equal(w.bob.state,'sleep');
+  assert.equal(w.recentEvents().filter(e=>e.actorId==='bob'&&e.type==='ObjectInteracted').length,0);
+  w.setIslandPeriod('morning');
+  run(w,1,4);
+  assert.equal(w.bob.targetPlace.id,'plaza');
 });
 
 test('every activity has a walkable destination within interaction range', () => {

@@ -57,6 +57,7 @@
     <dl class="inspgrid">
       <dt>Control</dt><dd id="inspControl">—</dd>
       <dt>Doing</dt><dd id="inspState">—</dd>
+      <dt>Routine</dt><dd id="inspRoutine">—</dd>
       <dt>Facing</dt><dd id="inspFacing">—</dd>
       <dt>Mood</dt><dd id="inspMood">—</dd>
       <dt>Personality</dt><dd id="inspPers">—</dd>
@@ -218,11 +219,14 @@
             <button id="saveBtn" class="pillbtn" title="Save placed objects, digest and policy in this browser">💾 Save island</button>
             <button id="resetBtn" class="pillbtn" title="Clear saved island state">↺ Reset</button>
           </div>
-          <div class="setrow" style="margin-top:12px">
+          <div class="clock-options" role="group" aria-label="Island clock">
             <span class="setlabel">Island clock</span>
-            <button id="dayBtn" class="pillbtn" title="Jump to daytime">☀️ Daytime</button>
-            <button id="nightBtn" class="pillbtn" title="Jump to night">🌙 Night</button>
+            <button id="dayBtn" class="pillbtn" data-period="morning">☀️ Morning</button>
+            <button class="pillbtn" data-period="afternoon">🌿 Afternoon</button>
+            <button class="pillbtn" data-period="evening">🌅 Evening</button>
+            <button id="nightBtn" class="pillbtn" data-period="night">🌙 Night</button>
           </div>
+          <p class="hint">Jump ahead or back to watch routines change. The clock won’t interrupt your takeover.</p>
         </div>
         <div class="card">
           <h3>🎮 How to play</h3>

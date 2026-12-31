@@ -250,6 +250,10 @@
   .pillbtn{border:2px solid var(--wood);background:var(--panel);color:var(--ink);border-radius:999px;
     box-shadow:0 3px 0 rgba(61,44,30,.3);padding:8px 15px;font-weight:900;font-size:.9rem}
   .setlabel{font-weight:900;font-size:.88rem}
+  .clock-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:18px 0 12px}
+  .clock-options .setlabel{grid-column:1/-1}
+  .clock-options button{padding:7px 3px;min-height:44px}
+  .clock-options button[aria-current="time"]{background:var(--gold);border-color:#c98a1b;color:#3d2c1e}
 
   /* ---------- Mobile: bottom sheet drawer, compact HUD/tabs ---------- */
   @media(max-width:720px){

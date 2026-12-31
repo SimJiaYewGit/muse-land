@@ -31,9 +31,10 @@ function updateAgent(a,dt,ambient){
  if(a.bubbleT>0){a.bubbleT-=dt;if(a.bubbleT<=0)a.bubble=null;}
  if(a.emoteT>0)a.emoteT-=dt;
  if(a.waveT>0)a.waveT-=dt;
- a.needs.social=clamp(a.needs.social-dt*0.5,0,100);
- a.needs.energy=clamp(a.needs.energy-dt*0.16,0,100);
- a.needs.fun=clamp(a.needs.fun-dt*0.3,0,100);
+ const resting=a.state==='sleep'||a.state==='home';
+ if(!resting)a.needs.social=clamp(a.needs.social-dt*0.5,0,100);
+ a.needs.energy=clamp(a.needs.energy-dt*(a.moving?0.28:0.16),0,100);
+ if(!resting)a.needs.fun=clamp(a.needs.fun-dt*0.3,0,100);
  if(a.socialCd>0)a.socialCd-=dt;
  if(isOwnerControlled(a)){updateBobTakeover(dt);return;}
  if(driverFor(a)==='scripted'){a.moving=false;return;}
@@ -68,43 +69,56 @@ function updateAgent(a,dt,ambient){
    }else a.moving=false;
    return;
  }
+ // The current period takes effect after a conversation, event or takeover ends.
+ if(a.state!=='chat'&&a.period!==islandPeriod()){
+   beginRoutine(a);
+   return;
+ }
  switch(a.state){
+  case 'home':
+  case 'sleep':
+   a.needs.energy=clamp(a.needs.energy+dt*(a.state==='sleep'?1.5:0.6),0,100);
+   if(a.state==='sleep'&&a.emoteT<=0)emote(a,'💤',5);
+   break;
   case 'idle':
    a.moving=false;a.timer-=dt;
    if(!ambient)break;
-   if(a.needs.social<42&&a.socialCd<=0){
+   if(!homeTime(a.period)&&a.needs.energy>=38&&a.needs.social<42&&a.socialCd<=0){
      var n=nearestOther(a);
-     if(n.agent){
+     if(n.agent&&n.agent.state!=='sleep'){
        a.state='seek';a.seekTarget=n.agent;a.seekTimer=0;
        a.stateLabel='Feeling social — seeking '+n.agent.name;
        break;
      }
    }
-   if(a.timer<=0)wander(a);
+   if(a.timer<=0)beginRoutine(a);
    break;
   case 'walk':
    if(moveAlongPath(a,dt,1)){
+     if(a.targetPlace?.id===a.routine.home&&homeTime(a.period)){
+       restAtHome(a);
+       break;
+     }
      a.state='activity';a.timer=4+randomUnit()*6;
      if(a.targetPlace&&a.targetPlace.interact){
        residentAction(a,'interact',{target:a.targetPlace.interact});
      }else if(a.targetPlace){a.stateLabel=a.targetPlace.act;emote(a,a.targetPlace.emote,2.6);
        a.needs.fun=clamp(a.needs.fun+16,0,100);
-       if(a.targetPlace.id==='picnic'||a.targetPlace.id==='momodoor')
-         a.needs.energy=clamp(a.needs.energy+12,0,100);}
+     }
      else a.stateLabel='Enjoying the view';
    }
    break;
   case 'activity':
    a.moving=false;a.timer-=dt;
    a.needs.fun=clamp(a.needs.fun+dt*1.6,0,100);
-   a.needs.energy=clamp(a.needs.energy+dt*0.7,0,100);
+   a.needs.energy=clamp(a.needs.energy+dt*0.12,0,100);
    if(ambient&&randomUnit()<AMBIENT_DT*0.05)residentAction(a,'emote',{symbol:pick(['♪','✦','♥','~'])});
    if(a.needs.social<38&&a.socialCd<=0){a.timer=0;}
    if(a.timer<=0){a.state='idle';a.timer=0.6+randomUnit()*1.6;a.stateLabel='Daydreaming';}
    break;
   case 'seek':{
    var tgt=a.seekTarget;
-   if(!tgt||tgt.eventLock||(tgt.state==='chat'&&tgt.chatWith!==a)){
+   if(!tgt||tgt.eventLock||tgt.state==='sleep'||(tgt.state==='chat'&&tgt.chatWith!==a)){
      a.state='idle';a.timer=2;a.socialCd=8;a.stateLabel='Daydreaming';break;}
    a.seekTimer-=dt;
    if(a.seekTimer<=0){a.seekTimer=0.6;
