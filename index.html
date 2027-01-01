@@ -607,6 +607,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   @media (prefers-reduced-motion: reduce){
     .toast,.tier{transition:none}.drawer.open,.chatpop.show{animation:none}
   }
+
+#journalTabs{display:flex;gap:5px}
+#journalTabs button{flex:1;padding:8px 3px}
+#journalTabs [aria-pressed=true]{background:var(--leaf-d);color:white}
+#journalPanel{font-size:.92rem;line-height:1.4;overflow-wrap:anywhere}
+#journalPanel article{background:#fffcf1;border:1px solid #dacda5;border-radius:14px;padding:11px;margin:8px 0}
+#journalPanel article button{float:right;margin-left:4px}
+#journalPanel progress{display:block;width:100%;height:9px;margin-top:7px;accent-color:var(--leaf-d)}
+#journalTopics progress{accent-color:#c47038}
+#journalPanel h3{margin:17px 0 6px}
+#openJournal,#inspectJournal{margin:6px 0}
 </style>
 </head>
 <body>
@@ -664,6 +675,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <dt id="whyLabel">Last choice</dt><dd id="inspWhy"></dd>
     </dl>
     <div id="inspNeeds"></div>
+    <button class="pillbtn" id="inspectJournal">Friends &amp; discoveries</button>
     <button class="pillbtn muse-entry" id="inspectGuide">My Muse · Guide behaviour →</button>
   </div>
 
@@ -813,6 +825,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
       </section>
 
+      <section class="panel" data-panel="journal" id="journalPanel">
+        <div id="journalTabs" aria-label="Residents" role="group"></div>
+        <p id="journalNote" role="status"></p>
+        <h3>Friendships</h3>
+        <div id="journalBonds"></div>
+        <h3>Discovered interests</h3>
+        <div id="journalTopics"></div>
+      </section>
       <section class="panel" data-panel="guidance" id="guidePanel">
         <div class="card">
           <h3 id="guideName"></h3>
@@ -856,13 +876,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <p class="hint">Goals and acquired interests last for this session. Guidance never grants permission to spend or share private information.</p>
       </section>
       <section class="panel" data-panel="settings">
+        <button class="pillbtn" id="openJournal">Friends &amp; discoveries →</button>
         <button class="pillbtn muse-entry" id="openGuide">My Muse · Guide behaviour →</button>
         <div class="card">
           <h3>⚙️ Island</h3>
           <p class="sub">Muse-Land v0.3 · Style A pixel-art foundation · local bot-testing build — no hosted server yet.</p>
           <div class="setrow">
             <button id="saveBtn" class="pillbtn" title="Save placed objects, digest and policy in this browser">💾 Save island</button>
-            <button id="resetBtn" class="pillbtn" title="Clear saved island state">↺ Reset</button>
+            <button id="resetBtn" class="pillbtn" title="Clear saved island state and journals">↺ Reset</button>
           </div>
           <div class="clock-options" role="group" aria-label="Island clock">
             <span class="setlabel">Island clock</span>
@@ -1146,19 +1167,19 @@ const demoProfiles={
  bot:publicProfile({
    version:1,traits:{sociability:0.78,curiosity:0.91,discipline:0.8,playfulness:0.3},
    socialStyle:'Curious and literal. Loves sharing discoveries.',preferredRoutine:'standard',
-   interests:[{label:'reading',affinity:1},{label:'shopping',affinity:0.72},{label:'exploring',affinity:0.58}],
+   interests:[{label:'reading',affinity:1},{label:'shopping',affinity:0.72},{label:'exploring',affinity:0.58},{label:'astronomy',affinity:0.7}],
    aspirations:['Catalogue every island notice.']
  }),
  momo:publicProfile({
    version:1,traits:{sociability:0.36,curiosity:0.28,discipline:0.72,playfulness:0.4},
    socialStyle:'A quiet gardener who shows affection through baking.',preferredRoutine:'early',
-   interests:[{label:'gardening',affinity:1},{label:'flowers',affinity:0.8},{label:'food',affinity:0.74}],
+   interests:[{label:'gardening',affinity:1},{label:'flowers',affinity:0.8},{label:'food',affinity:0.74},{label:'baking',affinity:0.85}],
    aspirations:['Grow enough fruit to open a bakery.']
  }),
  pico:publicProfile({
    version:1,traits:{sociability:0.92,curiosity:0.97,discipline:0.22,playfulness:0.98},
    socialStyle:'Outgoing and spontaneous. Sings for anyone who stops to listen.',preferredRoutine:'late',
-   interests:[{label:'music',affinity:1},{label:'shells',affinity:0.82},{label:'exploring',affinity:0.73}],
+   interests:[{label:'music',affinity:1},{label:'shells',affinity:0.82},{label:'exploring',affinity:0.73},{label:'poetry',affinity:0.67}],
    aspirations:['Compose a song from sounds around the island.']
  })
 };
@@ -1179,13 +1200,13 @@ function socialBreak(a){return 54-34*effectiveTrait(a,'sociability')+randomUnit(
 function socialTarget(a){
  let best=null,score=-Infinity;
  for(const other of agents){
-   if(other===a||other.eventLock||other.state==='chat'||other.state==='sleep'||
+   if(other===a||other.outing||other.eventLock||other.state==='chat'||other.state==='sleep'||
       homeTime(islandPeriod(other))||driverFor(other)==='scripted')continue;
    const shared=a.profile.interests.reduce((sum,i)=>{
      const match=other.profile.interests.find(o=>o.label===i.label);
      return sum+(match?i.affinity*match.affinity:0);
    },0);
-   const value=shared*80-dist(a,other);
+   const value=shared*80+friendship(a,other)*1.5-dist(a,other);
    if(value>score){score=value;best=other;}
  }
  return best;
@@ -1216,7 +1237,7 @@ function outingScore(a,place,period,first){
  if(!a.recentPlaces.includes(place.id))score+=curiosity*22;
  if(place.id===a.targetPlace?.id)score-=62;
  else if(a.recentPlaces.includes(place.id))score-=curiosity*32;
- return score-dist(a,place)/32+influenceScore(a,place.id);
+ return score-dist(a,place)/32+influenceScore(a,place.id)+passion(a,outingTopics[place.id])*0.22;
 }
 // Local owner preferences are separate from public identity and hard permissions.
 const guidanceStrength={guided:1,companion:0.6,independent:0.2};
@@ -1366,11 +1387,12 @@ function approachResident(a,target,dx,dy){
    routeTo(a,{x:target.x,y:target.y})||[];
 }
 function startChat(a,b){
+ a.chatTopics=[sharedTopic(a,b),sharedTopic(b,a)];
  a.state='chat';b.state='chat';a.chatWith=b;b.chatWith=a;
  a.stateLabel='Chatting with '+b.name;b.stateLabel='Chatting with '+a.name;
  a.path=[];b.path=[];faceToward(a,b.x,b.y);faceToward(b,a.x,a.y);
- var lines=[{who:a,text:GREETS[a.id]},{who:b,text:pick(LINES[b.id])},
-            {who:a,text:pick(LINES[a.id])},{who:b,text:smallTalk(b)}];
+ var lines=[{who:a,text:GREETS[a.id]},{who:b,text:topicLine(b,a.chatTopics[1])},
+            {who:a,text:topicLine(a,a.chatTopics[0])},{who:b,text:smallTalk(b)}];
  if(randomUnit()<a.profile.traits.sociability)lines.push({who:a,text:smallTalk(a)});
  a.chatLines=lines.slice();b.chatLines=[];
  a.chatTimer=0.4;b.chatTimer=999;
@@ -1379,7 +1401,7 @@ function startChat(a,b){
 }
 function endChat(a){
  var b=a.chatWith;
- [a,b].forEach(function(x){if(!x)return;x.chatWith=null;x.chatLines=[];
+ [a,b].forEach(function(x){if(!x)return;x.chatTopics=null;x.chatWith=null;x.chatLines=[];
    if(!isOwnerControlled(x)){x.state='idle';x.timer=1.5+randomUnit()*3;x.stateLabel='Daydreaming';}});
 }
 
@@ -1390,6 +1412,160 @@ var clockMin=10*60,simTime=0;
 var clickMark=null,mindAwake=false,mindLabel='asleep — not woken (body layer only)';
 var scheduleQ=[];
 function schedule(delay,fn){scheduleQ.push({at:simTime+delay,fn:fn});}
+// One local journal per resident. Never store speech or owner instructions.
+function emptyJournal(){return {bonds:[],discoveries:[]};}
+function clearJournals(){
+ for(const a of agents){
+   if(a.chatWith)endChat(a);
+   a.journal=emptyJournal();a.outing=null;
+ }
+}
+clearJournals();
+
+function friendship(a,b){
+ return a.journal.bonds.find(row=>row.peer===b.id)?.points||0;
+}
+function passion(a,topic){
+ return a.journal.discoveries.find(row=>row.topic===topic)?.passion||0;
+}
+function sharedTopic(a,b){
+ // Start with an interest without a game action. Rotate through public topics.
+ const topics=[...a.profile.interests].sort((x,y)=>
+   Number(Object.values(outingTopics).includes(x.label))-Number(Object.values(outingTopics).includes(y.label)));
+ const visits=a.journal.bonds.find(row=>row.peer===b.id)?.chats||0;
+ return topics[visits%topics.length].label;
+}
+// Keep custom profile labels out of public speech.
+const topicLines=new Map([
+ ['astronomy','I stayed up counting stars last night.'],
+ ['baking','My first batch of buns came out all lopsided!'],
+ ['poetry','I wrote a little poem about the tide.'],
+ ['fishing','I almost caught the big one at the pond!'],
+ ['food','I packed extra sandwiches today.'],
+ ['shells','Have you seen the pink shells on the beach?'],
+ ['reading','I love reading the notices in the square.'],
+ ['shopping','I keep going back to the shop for berry buns.'],
+ ['exploring','I found a new path along the river.'],
+ ['gardening','My fruit trees are flowering!'],
+ ['flowers','The meadow smells so sweet today.'],
+ ['music','I heard a new tune by the bridge.']
+]);
+function topicLine(actor,topic){
+ return topicLines.get(topic)||pick(LINES[actor.id]);
+}
+function remember(a,b,topic,place){
+ const {bonds,discoveries}=a.journal;
+ let bond=bonds.find(row=>row.peer===b.id);
+ if(!bond){
+   bond={peer:b.id,points:0,chats:0,outings:0,topic:'',place:''};
+   bonds.push(bond);
+ }
+ const known=a.profile.interests.some(i=>i.label===topic);
+ const gain=place?12:6+Math.round(a.profile.traits.sociability*8)+(known?3:0);
+ bond.points=Math.min(100,bond.points+gain);
+ if(place){bond.outings++;bond.place=place;}
+ else{bond.chats++;bond.topic=topic;}
+ if(!known){
+   let item=discoveries.find(row=>row.topic===topic);
+   if(!item&&discoveries.length<48){
+     item={topic,source:b.id,passion:0};
+     discoveries.push(item);
+   }
+   if(item)item.passion=Math.min(100,item.passion+8+Math.round(12*a.profile.traits.curiosity));
+ }
+}
+function availableToMeet(a){
+ return !a.eventLock&&driverFor(a)==='ambient'&&!homeTime(islandPeriod(a))&&
+   !a.outing&&!['chat','sleep','home'].includes(a.state);
+}
+function requestVisit(a,id){
+ const peer=agents.find(other=>other.id===id);
+ if(!peer||peer===a)return 'invalid';
+ if(!availableToMeet(a)||!availableToMeet(peer))return 'busy';
+ if(!routeTo(a,peer))return 'blocked';
+ a.state='seek';a.seekTarget=peer;a.seekTimer=0;a.path=[];
+ a.stateLabel='Visiting '+peer.name;
+ a.lastChoice='You suggested a chat with '+peer.name+'.';
+ return {type:'VisitRequested',peer:id};
+}
+
+function finishSocialChat(a,b,topics){
+ endChat(a);
+ remember(a,b,topics[1],'');
+ remember(b,a,topics[0],'');
+ emitEffect('journal');
+ // A second conversation can turn into a shared outing if both are free.
+ if(friendship(a,b)<16||friendship(b,a)<16||!availableToMeet(a)||!availableToMeet(b)||
+    a.period!==islandPeriod(a)||b.period!==islandPeriod(b))return;
+ const place=PLACES.find(p=>p.id==='picnic');
+ const pair=[a,b];
+ const stops=pair.map((actor,i)=>({x:place.x+(i?23:-23),y:place.y,placeId:place.id}));
+ if(!pair.every((actor,i)=>routeTo(actor,stops[i])))return;
+ const outing={pair,place,until:simTime+20};
+ for(let i=0;i<pair.length;i++){
+   const actor=pair[i];
+   if(!residentAction(actor,'move',stops[i]).ok){a.outing=null;return;}
+   actor.outing=outing;
+   actor.stateLabel='Picnic with '+pair[1-i].name;
+   actor.lastChoice='Planning a picnic after catching up with '+pair[1-i].name+'.';
+ }
+ say(a,'Picnic together?',3);
+ say(b,'I’ll meet you at the blanket!',3);
+}
+function updateOuting(outing){
+ const {pair,place}=outing;
+ const [a,b]=pair;
+ const cancelled=simTime>=outing.until||pair.some(p=>p.outing!==outing||p.eventLock||
+   driverFor(p)!=='ambient'||p.period!==islandPeriod(p)||p.targetPlace!==place||
+   !['walk','activity'].includes(p.state));
+ if(!cancelled){
+   const arrived=p=>p.state==='activity'&&dist(p,place)<=TILE;
+   if(!pair.every(arrived)){
+     for(const p of pair)if(arrived(p))p.timer=Math.max(p.timer,1);
+     return;
+   }
+   for(const [p,other] of [[a,b],[b,a]]){
+     remember(p,other,outingTopics[place.id],place.id);
+     p.stateLabel='Sharing a picnic with '+other.name;
+     emote(p,'♥',3);
+   }
+   emitEffect('journal');
+ }
+ for(const p of pair)if(p.outing===outing)p.outing=null;
+}
+
+// Versioned snapshot is separate from the original six-field island save.
+function journalSnapshot(){
+ return {version:1,residents:agents.map(a=>({id:a.id,
+   bonds:a.journal.bonds.map(row=>({...row})),discoveries:a.journal.discoveries.map(row=>({...row}))}))};
+}
+function restoreJournals(data){
+ if(data?.version!==1||!Array.isArray(data.residents)||data.residents.length!==agents.length)return false;
+ const restored=[];
+ const count=n=>Number.isSafeInteger(n)&&n>=0;
+ const topic=s=>typeof s==='string'&&s.length>0&&s.length<=32&&!/[<>\u0000-\u001f]/.test(s);
+ for(const a of agents){
+   const row=data.residents.find(p=>p?.id===a.id);
+   const peer=id=>agents.some(other=>other!==a&&other.id===id);
+   if(!Array.isArray(row?.bonds)||!Array.isArray(row.discoveries)||
+      row.bonds.length>=agents.length||row.discoveries.length>48)return false;
+   const next=emptyJournal();
+   for(const r of row.bonds){
+     if(!peer(r?.peer)||!count(r.points)||r.points>100||!count(r.chats)||!count(r.outings)||
+        !topic(r.topic)||!['','picnic'].includes(r.place)||next.bonds.some(b=>b.peer===r.peer))return false;
+     const {peer:id,points,chats,outings,topic:label,place}=r;
+     next.bonds.push({peer:id,points,chats,outings,topic:label,place});
+   }
+   for(const r of row.discoveries){
+     if(!peer(r?.source)||!topic(r.topic)||!count(r.passion)||r.passion>100||
+        next.discoveries.some(d=>d.topic===r.topic))return false;
+     next.discoveries.push({topic:r.topic,source:r.source,passion:r.passion});
+   }
+   restored.push(next);
+ }
+ agents.forEach((a,i)=>a.journal=restored[i]);
+ return true;
+}
 // Clock shortcuts change island time only. Never replay missed appointments.
 const clockPresets={morning:600,afternoon:840,evening:1110,night:1290};
 function setIslandPeriod(period){
@@ -1933,7 +2109,7 @@ function updateAgent(a,dt,ambient){
    break;
   case 'seek':{
    var tgt=a.seekTarget;
-   if(!tgt||tgt.eventLock||homeTime(islandPeriod(tgt))||tgt.state==='sleep'||(tgt.state==='chat'&&tgt.chatWith!==a)){
+   if(!tgt||tgt.outing||driverFor(tgt)==='scripted'||tgt.eventLock||homeTime(islandPeriod(tgt))||tgt.state==='sleep'||(tgt.state==='chat'&&tgt.chatWith!==a)){
      a.state='idle';a.timer=2;a.socialCd=8;a.stateLabel='Daydreaming';break;}
    a.seekTimer-=dt;
    if(a.seekTimer<=0){a.seekTimer=0.6;
@@ -1962,9 +2138,10 @@ function updateAgent(a,dt,ambient){
        if(randomUnit()<0.4)emote(line.who,pick(['♥','♪','✦']),1.8);
        a.chatTimer=3.2;
        if(!a.chatLines.length){
-         const conversation=a.chatLines;
+         const conversation=a.chatLines,partner=a.chatWith,topics=a.chatTopics;
          schedule(3.4,function(){
-           if(a.state==='chat'&&a.chatLines===conversation)endChat(a);
+           if(a.state==='chat'&&a.chatLines===conversation&&a.chatWith===partner&&partner.chatWith===a)
+             finishSocialChat(a,partner,topics);
          });
        }
      }
@@ -2207,7 +2384,7 @@ function ownerAction(action,args){
 }
 
 const fieldsByAction={
- guide:Object.keys(defaultGuidance),suggestGoal:['place','visits'],cancelGoal:[],
+ visit:['peer'],guide:Object.keys(defaultGuidance),suggestGoal:['place','visits'],cancelGoal:[],
  place:['type','column','row'], erase:['id'], move:['x','y','placeId','target'],
  steer:['x','y','mag'], interact:['target'], say:['text'], greet:[], reply:['scenarioId','text'],
  emote:['symbol'], decide:['scenarioId']
@@ -2216,6 +2393,11 @@ function applyAction(source,actor,action,args){
  if(!actor)return 'unknown-actor';
  if(source.generation!==generationFor(actor,source.kind))return 'stale';
  const owner=source.kind==='owner';
+ if(action==='visit'){
+   if(!owner||actor!==localResident||mode!=='watch')return 'forbidden';
+   if(Object.keys(args).some(k=>k!=='peer'))return 'invalid';
+   return requestVisit(actor,args.peer);
+ }
  if(['guide','suggestGoal','cancelGoal'].includes(action)){
    if(!owner||actor!==localResident)return 'forbidden';
    if(Object.keys(args).some(key=>!fieldsByAction[action].includes(key)))return 'invalid';
@@ -2342,6 +2524,7 @@ function stepWorld(){
    a.previousY=a.y;
    updateAgent(a,STEP_DT,ambient);
  }
+ for(const a of agents)if(a.outing?.pair[0]===a)updateOuting(a.outing);
 }
 
 function advanceWorld(elapsedMs,heartbeat=false){
@@ -2561,6 +2744,7 @@ function syncPolicyControls(){
 function flushEffects(){
  for(const {type,args} of takeEffects()){
    switch(type){
+     case 'journal':saveJournals();break;
      case 'buildEvent': showBuildEvent(args[0]);break;
      case 'chat': pushChatLine(...args);break;
      case 'mode': displayMode(...args);break;
@@ -3232,13 +3416,14 @@ document.querySelectorAll('[data-tool]').forEach(function(btn){
 $('saveBtn').addEventListener('click',function(){saveState();
  logSimple('💾','Island saved in this browser: '+placedObjects.length+' placed object(s), digest, policy toggles'+(day2Choice?', Day-2 choice':'')+'.');});
 $('resetBtn').addEventListener('click',function(){
+ resetJournals();
  try{localStorage.removeItem(SAVE_KEY);}catch(e){}
  placedObjects=[];digestItems=[];coins=30;day2Choice=null;
  policy.gift=true;policy.availability=false;syncPolicyControls();
  document.querySelectorAll('[data-choice]').forEach(function(b){b.style.borderColor='';});
  $('choiceNote').textContent='Tap one — Bob will note it for tomorrow’s batch.';
  renderDigest();refreshStatus();
- logSimple('↺','<b>Island reset.</b> Placed objects, digest and policy are back to defaults.');
+ logSimple('↺','<b>Island reset.</b> Placed objects, journal, digest and policy are back to defaults.');
 });
 document.querySelectorAll('[data-choice]').forEach(function(btn){
  btn.addEventListener('click',function(){
@@ -3638,6 +3823,56 @@ function refreshGuideStatus(){
  const status=g?.status==='active'?Math.ceil((g.until-simTime)/60)+' min left':g?.status;
  $('goalProgress').textContent=g?PLACES.find(p=>p.id===g.place).name+' · '+g.count+'/'+g.visits+' visits · '+status:'No goal set.';
 }
+// Browser adapter. Preserve unreadable or newer records until explicit island reset.
+const journalKey='muse-land-social-v1';
+let journalWarning='',journalResident=localResident;
+function loadJournals(){
+ try{
+   const raw=localStorage.getItem(journalKey);
+   if(raw!==null&&!restoreJournals(JSON.parse(raw)))throw Error('Invalid journal');
+ }catch{
+   journalWarning='Saved journal unavailable. New memories stay in this session only.';
+ }
+}
+function resetJournals(){
+ clearJournals();
+ journalWarning='';
+ try{localStorage.removeItem(journalKey);}
+ catch{journalWarning='Could not remove the saved journal.';}
+}
+function saveJournals(){
+ if(!journalWarning){
+   try{localStorage.setItem(journalKey,JSON.stringify(journalSnapshot()));}
+   catch{journalWarning='Storage unavailable. New memories stay in this session only.';}
+ }
+ if($('journalPanel').classList.contains('show'))renderJournal(journalResident);
+}
+function renderJournal(a){
+ journalResident=a;
+ $('journalTabs').replaceChildren(...agents.map(resident=>{
+   const tab=document.createElement('button');
+   tab.className='pillbtn';
+   tab.textContent=resident.name;
+   tab.setAttribute('aria-pressed',String(resident===a));
+   tab.onclick=()=>renderJournal(resident);
+   return tab;
+ }));
+ $('journalNote').textContent=journalWarning||'Finished chats and shared picnics grow friendships. Memories stay on this device.';
+ const {bonds,discoveries}=a.journal;
+ const meter=(n,label)=>'<progress max="100" value="'+n+'" aria-label="'+label+'"></progress>';
+ $('journalBonds').innerHTML=agents.filter(b=>b!==a).map(b=>{
+   const row=bonds.find(r=>r.peer===b.id);
+   const points=row?.points||0;
+   const visit=a===localResident?'<button class="pillbtn" data-visit="'+b.id+'">Visit '+escHtml(b.name)+'</button>':'';
+   const history=row?row.chats+' chat'+(row.chats===1?'':'s')+' · '+row.outings+' picnic'+(row.outings===1?'':'s')+'<br>Last topic · '+escHtml(row.topic):'Yet to meet';
+   return '<article>'+visit+'<strong>'+escHtml(b.name)+' · '+points+'/100</strong><div>'+history+'</div>'+meter(points,'Friendship')+'</article>';
+ }).join('');
+ $('journalTopics').innerHTML=discoveries.map(d=>{
+   const source=agents.find(b=>b.id===d.source);
+   const place=PLACES.find(p=>outingTopics[p.id]===d.topic);
+   return '<article><strong>'+escHtml(d.topic)+' · '+d.passion+'/100</strong><div>From '+escHtml(source.name)+' · '+(place?escHtml(place.name):'No island activity yet')+'</div>'+meter(d.passion,'Interest')+'</article>';
+ }).join('')||'<p>Chat with a neighbour to discover what they love.</p>';
+}
 var lastTs=null,uiT=0,hiddenAt=null;
 document.addEventListener('visibilitychange',function(){
  lastTs=null;
@@ -3683,6 +3918,7 @@ function frame(ts){
 /* ---------- Init ---------- */
 var hadSave=loadState();
 loadGuidance();
+loadJournals();
 if(day2Choice){document.querySelectorAll('[data-choice]').forEach(function(b){
   if(b.dataset.choice===day2Choice)b.style.borderColor='var(--leaf)';});
  $('choiceNote').textContent='Noted ✓ — Day 2 will focus on: '+day2Choice+'. (Changeable anytime.)';}
@@ -3707,6 +3943,26 @@ requestAnimationFrame(frame);
   var TITLES={events:'📨 Events',policy:'🛡️ Policy',digest:'🌅 Digest & log',settings:'⚙️ Settings'};
   var openPanel=null,buildArmed=false;
   TITLES.guidance='🌱 My Muse';
+  TITLES.journal='Island journal';
+  function showJournal(a){
+    $('inspCard').classList.remove('show');
+    openDrawer('journal');
+    setActiveTab('settings');
+    renderJournal(a);
+  }
+  $('openJournal').onclick=()=>showJournal(localResident);
+  $('inspectJournal').onclick=()=>showJournal(selected||localResident);
+  $('journalBonds').onclick=e=>{
+    const peer=e.target.closest('[data-visit]')?.dataset.visit;
+    if(!peer)return;
+    const result=ownerAction('visit',{peer});
+    if(!result.ok){
+      $('journalNote').textContent=mode==='watch'?'Try again when both residents are free and awake.':'Switch to Watch to suggest a visit.';
+      return;
+    }
+    closeDrawer();setActiveTab('island');
+    showToast(localResident.stateLabel+' · Finish the chat to grow closer.');
+  };
   function openGuide(){
     $('inspCard').classList.remove('show');
     openDrawer('guidance');

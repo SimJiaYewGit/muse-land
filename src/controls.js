@@ -80,13 +80,14 @@ document.querySelectorAll('[data-tool]').forEach(function(btn){
 $('saveBtn').addEventListener('click',function(){saveState();
  logSimple('💾','Island saved in this browser: '+placedObjects.length+' placed object(s), digest, policy toggles'+(day2Choice?', Day-2 choice':'')+'.');});
 $('resetBtn').addEventListener('click',function(){
+ resetJournals();
  try{localStorage.removeItem(SAVE_KEY);}catch(e){}
  placedObjects=[];digestItems=[];coins=30;day2Choice=null;
  policy.gift=true;policy.availability=false;syncPolicyControls();
  document.querySelectorAll('[data-choice]').forEach(function(b){b.style.borderColor='';});
  $('choiceNote').textContent='Tap one — Bob will note it for tomorrow’s batch.';
  renderDigest();refreshStatus();
- logSimple('↺','<b>Island reset.</b> Placed objects, digest and policy are back to defaults.');
+ logSimple('↺','<b>Island reset.</b> Placed objects, journal, digest and policy are back to defaults.');
 });
 document.querySelectorAll('[data-choice]').forEach(function(btn){
  btn.addEventListener('click',function(){

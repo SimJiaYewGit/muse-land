@@ -179,7 +179,12 @@ async function test() {
       await wait(450);
       const guide=await send('Page.captureScreenshot');
       fs.writeFileSync(path.join(dir,'guide.png'),Buffer.from(guide.data,'base64'));
-      await evaluate("goalClear.click(); guideReset.click(); drawerClose.click(); dayBtn.click()");
+      await evaluate("goalClear.click(); guideReset.click(); drawerClose.click(); dayBtn.click(); openJournal.click()");
+      await until("journalPanel.clientWidth>0 && journalPanel.scrollWidth<=journalPanel.clientWidth");
+      await new Promise(resolve=>setTimeout(resolve,400));
+      const mobileJournal=await send('Page.captureScreenshot');
+      fs.writeFileSync(path.join(dir,'journal-mobile.png'),Buffer.from(mobileJournal.data,'base64'));
+      await evaluate("drawerClose.click()");
     }
     console.log('Offline Watch and fonts passed', width);
   }
@@ -273,6 +278,19 @@ async function test() {
   fs.writeFileSync(path.join(dir,'sleep.png'),Buffer.from(sleeping.data,'base64'));
   await evaluate("dayBtn.click()");
   await until("agents.every(a=>a.period==='morning' && a.state!=='sleep')");
+  const before=await evaluate("friendship(bob,bot)");
+  await evaluate("inspectJournal.click(); document.querySelector('[data-visit=bot]').click()");
+  await until("recentEvents().some(e=>e.type==='VisitRequested')");
+  await evaluate("for(let i=0;i<160;i++)advanceWorld(250,true);flushEffects();openJournal.click()");
+  await until("journalTopics.textContent.includes('astronomy') && friendship(bob,bot)>"+before);
+  await new Promise(resolve=>setTimeout(resolve,400));
+  const journal=await send('Page.captureScreenshot');
+  fs.writeFileSync(path.join(dir,'journal.png'),Buffer.from(journal.data,'base64'));
+  const savedSocial=await evaluate("JSON.stringify(journalSnapshot())");
+  const origin=await evaluate('performance.timeOrigin');
+  await send('Page.reload');
+  await until("performance.timeOrigin !== "+origin+" && typeof mode==='string'");
+  assert.equal(await evaluate("JSON.stringify(journalSnapshot())"),savedSocial);
   assert.deepEqual(failures, []);
   console.log('Gameplay, manual reply, release, expiry and sleep passed. No external requests or script errors.');
 }

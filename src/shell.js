@@ -6,6 +6,26 @@
   var TITLES={events:'📨 Events',policy:'🛡️ Policy',digest:'🌅 Digest & log',settings:'⚙️ Settings'};
   var openPanel=null,buildArmed=false;
   TITLES.guidance='🌱 My Muse';
+  TITLES.journal='Island journal';
+  function showJournal(a){
+    $('inspCard').classList.remove('show');
+    openDrawer('journal');
+    setActiveTab('settings');
+    renderJournal(a);
+  }
+  $('openJournal').onclick=()=>showJournal(localResident);
+  $('inspectJournal').onclick=()=>showJournal(selected||localResident);
+  $('journalBonds').onclick=e=>{
+    const peer=e.target.closest('[data-visit]')?.dataset.visit;
+    if(!peer)return;
+    const result=ownerAction('visit',{peer});
+    if(!result.ok){
+      $('journalNote').textContent=mode==='watch'?'Try again when both residents are free and awake.':'Switch to Watch to suggest a visit.';
+      return;
+    }
+    closeDrawer();setActiveTab('island');
+    showToast(localResident.stateLabel+' · Finish the chat to grow closer.');
+  };
   function openGuide(){
     $('inspCard').classList.remove('show');
     openDrawer('guidance');

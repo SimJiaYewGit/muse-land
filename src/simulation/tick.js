@@ -41,6 +41,7 @@ function stepWorld(){
    a.previousY=a.y;
    updateAgent(a,STEP_DT,ambient);
  }
+ for(const a of agents)if(a.outing?.pair[0]===a)updateOuting(a.outing);
 }
 
 function advanceWorld(elapsedMs,heartbeat=false){

@@ -67,6 +67,7 @@
       <dt id="whyLabel">Last choice</dt><dd id="inspWhy"></dd>
     </dl>
     <div id="inspNeeds"></div>
+    <button class="pillbtn" id="inspectJournal">Friends &amp; discoveries</button>
     <button class="pillbtn muse-entry" id="inspectGuide">My Muse · Guide behaviour →</button>
   </div>
 
@@ -216,6 +217,14 @@
         </div>
       </section>
 
+      <section class="panel" data-panel="journal" id="journalPanel">
+        <div id="journalTabs" aria-label="Residents" role="group"></div>
+        <p id="journalNote" role="status"></p>
+        <h3>Friendships</h3>
+        <div id="journalBonds"></div>
+        <h3>Discovered interests</h3>
+        <div id="journalTopics"></div>
+      </section>
       <section class="panel" data-panel="guidance" id="guidePanel">
         <div class="card">
           <h3 id="guideName"></h3>
@@ -259,13 +268,14 @@
         <p class="hint">Goals and acquired interests last for this session. Guidance never grants permission to spend or share private information.</p>
       </section>
       <section class="panel" data-panel="settings">
+        <button class="pillbtn" id="openJournal">Friends &amp; discoveries →</button>
         <button class="pillbtn muse-entry" id="openGuide">My Muse · Guide behaviour →</button>
         <div class="card">
           <h3>⚙️ Island</h3>
           <p class="sub">Muse-Land v0.3 · Style A pixel-art foundation · local bot-testing build — no hosted server yet.</p>
           <div class="setrow">
             <button id="saveBtn" class="pillbtn" title="Save placed objects, digest and policy in this browser">💾 Save island</button>
-            <button id="resetBtn" class="pillbtn" title="Clear saved island state">↺ Reset</button>
+            <button id="resetBtn" class="pillbtn" title="Clear saved island state and journals">↺ Reset</button>
           </div>
           <div class="clock-options" role="group" aria-label="Island clock">
             <span class="setlabel">Island clock</span>

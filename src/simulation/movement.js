@@ -127,7 +127,7 @@ function updateAgent(a,dt,ambient){
    break;
   case 'seek':{
    var tgt=a.seekTarget;
-   if(!tgt||tgt.eventLock||homeTime(islandPeriod(tgt))||tgt.state==='sleep'||(tgt.state==='chat'&&tgt.chatWith!==a)){
+   if(!tgt||tgt.outing||driverFor(tgt)==='scripted'||tgt.eventLock||homeTime(islandPeriod(tgt))||tgt.state==='sleep'||(tgt.state==='chat'&&tgt.chatWith!==a)){
      a.state='idle';a.timer=2;a.socialCd=8;a.stateLabel='Daydreaming';break;}
    a.seekTimer-=dt;
    if(a.seekTimer<=0){a.seekTimer=0.6;
@@ -156,9 +156,10 @@ function updateAgent(a,dt,ambient){
        if(randomUnit()<0.4)emote(line.who,pick(['♥','♪','✦']),1.8);
        a.chatTimer=3.2;
        if(!a.chatLines.length){
-         const conversation=a.chatLines;
+         const conversation=a.chatLines,partner=a.chatWith,topics=a.chatTopics;
          schedule(3.4,function(){
-           if(a.state==='chat'&&a.chatLines===conversation)endChat(a);
+           if(a.state==='chat'&&a.chatLines===conversation&&a.chatWith===partner&&partner.chatWith===a)
+             finishSocialChat(a,partner,topics);
          });
        }
      }

@@ -8,7 +8,7 @@ const vm = require('node:vm');
 function island(islandSeed = 12345) {
   const world = vm.createContext({ islandSeed });
   vm.runInContext("Math.random = () => { throw Error('unexpected randomness') }; Date = undefined", world);
-  for (const name of ['map', 'navigation', 'personality', 'influence', 'world', 'routines', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
+  for (const name of ['map', 'navigation', 'personality', 'influence', 'world', 'social', 'routines', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
     const filename = path.resolve(__dirname, '../src/simulation', name + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf8'), world, { filename });
   }
@@ -758,4 +758,102 @@ test('expired questions become a digest note without an automatic reply',()=>{
   w.changeControl('watch');
   run(w,5,30);
   assert.equal(w.coins,30);
+});
+
+test('visits are owner suggestions, replay safely and stop on takeover',()=>{
+  const w=island(), owner=w.bindController(w.bob,'owner');
+  const visit=(id,peer='bot')=>w.dispatchAction(owner,'visit',{peer},id);
+  assert.equal(visit('self','bob').reason,'invalid');
+  assert.equal(w.residentAction(w.bot,'visit',{peer:'bob'}).reason,'forbidden');
+  const result=visit('once');
+  assert.ok(result.ok);
+  assert.equal(visit('once'),result);
+  assert.equal(visit('once','pico').reason,'request-conflict');
+  run(w,6,4);
+  assert.equal(w.bob.chatWith,w.bot);
+  assert.equal(visit('again').reason,'busy');
+  w.changeControl('takeover');
+  assert.equal(visit('stale').reason,'stale');
+  run(w,14,4);
+  assert.equal(w.friendship(w.bot,w.bob),0);
+  assert.equal(w.bob.journal.discoveries.length,0);
+});
+
+test('two visits teach open interests and earn a shared picnic only on arrival',()=>{
+  const w=island();
+  for(let n=1;n<=2;n++){
+    assert.ok(w.ownerAction('visit',{peer:'bot'}).ok);
+    run(w,40,4);
+    const bond=w.bob.journal.bonds[0];
+    assert.equal(bond.chats,n);
+    assert.equal(bond.outings,n-1);
+  }
+  assert.equal(w.passion(w.bob,'astronomy'),14);
+  assert.equal(w.bot.journal.bonds[0].outings,1);
+  assert.notEqual(w.friendship(w.bot,w.bob),w.friendship(w.bob,w.bot));
+  assert.equal(w.pendingEvent,null);
+  const saved=JSON.parse(JSON.stringify(w.journalSnapshot()));
+  const other=island();
+  assert.ok(other.restoreJournals(saved));
+  assert.equal(JSON.stringify(other.journalSnapshot()),JSON.stringify(saved));
+  saved.residents[0].bonds[0].points=0;
+  saved.residents.at(-1).discoveries.push({topic:'x',source:'bob',passion:101});
+  assert.equal(other.restoreJournals(saved),false);
+  assert.equal(other.restoreJournals({version:2}),false);
+  assert.equal(w.friendship(w.bob,w.bot),other.friendship(other.bob,other.bot));
+});
+
+test('learned affinity changes future choices without mutating public profiles',()=>{
+  const w=island(),a=w.bob,b=w.bot;
+  const park=vm.runInContext("PLACES.find(p=>p.id==='orchard')",w);
+  const score=w.outingScore(a,park,'morning',false);
+  for(const p of [b,w.pico,w.momo]){p.x=a.x;p.y=a.y;}
+  assert.notEqual(w.socialTarget(a),b);
+  for(let i=0;i<12;i++)w.remember(a,b,'gardening','');
+  assert.equal(w.socialTarget(a),b);
+  assert.equal(w.passion(a,'gardening'),100);
+  assert.ok(w.outingScore(a,park,'morning',false)>score);
+  assert.ok(!a.profile.interests.some(i=>i.label==='gardening'));
+});
+
+test('takeover on the path cancels picnic credit for both residents',()=>{
+  const w=island();
+  w.ownerAction('visit',{peer:'bot'});
+  run(w,40,4);
+  w.ownerAction('visit',{peer:'bot'});
+  for(let i=0;i<800&&!w.bob.outing;i++)w.advanceWorld(50);
+  assert.ok(w.bob.outing);
+  w.changeControl('takeover');
+  run(w,12,4);
+  for(const a of [w.bot,w.bob]){
+    assert.equal(a.outing,null);
+    assert.equal(a.journal.bonds[0].outings,0);
+  }
+});
+
+test('unmapped public labels survive discovery without becoming dialogue or commands',()=>{
+  const w=island(),label='building worlds';
+  w.bot.profile=w.publicProfile({...w.bot.profile,interests:[{label,affinity:1}]});
+  w.startChat(w.bob,w.bot);
+  assert.ok(w.bob.chatLines.every(line=>!line.text.includes(label)));
+  run(w,18,4);
+  assert.ok(w.passion(w.bob,label)>0);
+  assert.equal(w.recentEvents().filter(e=>e.type==='ObjectPlaced').length,0);
+  w.clearJournals();
+  assert.equal(w.passion(w.bob,label),0);
+});
+
+test('an older client preserves future journal versions until explicit reset',()=>{
+  const w=island();
+  let raw='{"version":2}';
+  w.localStorage={getItem:()=>raw,setItem:(_,value)=>raw=value,removeItem:()=>raw=null};
+  w.$=()=>({classList:{contains:()=>false}});
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../src/journal.js'),'utf8'),w);
+  w.loadJournals();
+  w.saveJournals();
+  assert.equal(raw,'{"version":2}');
+  w.resetJournals();
+  assert.equal(raw,null);
+  w.saveJournals();
+  assert.equal(JSON.parse(raw).version,1);
 });
