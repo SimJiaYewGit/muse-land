@@ -8,7 +8,7 @@ const vm = require('node:vm');
 function island(islandSeed = 12345) {
   const world = vm.createContext({ islandSeed });
   vm.runInContext("Math.random = () => { throw Error('unexpected randomness') }; Date = undefined", world);
-  for (const name of ['map', 'navigation', 'personality', 'world', 'routines', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
+  for (const name of ['map', 'navigation', 'personality', 'influence', 'world', 'routines', 'events', 'interaction', 'movement', 'control', 'actions', 'tick']) {
     const filename = path.resolve(__dirname, '../src/simulation', name + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf8'), world, { filename });
   }
@@ -59,6 +59,103 @@ test('a seeded minute repeats across frame rates, including chat, building and a
   const reference = replay(60);
   assert.equal(replay(30), reference);
   assert.equal(replay(144), reference);
+});
+
+test('guidance is owner-only, validated, generation-bound and absent from public views',()=>{
+  const w=island(), owner=w.bindController(w.bob,'owner');
+  const guide={...w.bob.guidance,orchard:1,social:1,rhythm:'late'};
+  const profile=w.bob.profile,policy=JSON.stringify(w.policy);
+  for(const kind of ['ambient','scripted','muse']){
+    const source=w.bindController(w.bob,kind);
+    assert.equal(w.dispatchAction(source,'guide',guide).reason,'forbidden');
+    assert.equal(w.dispatchAction(source,'suggestGoal',{place:'pond',visits:1}).reason,'forbidden');
+  }
+  for(const edit of [{spend:true},{social:2},{autonomy:'owner'},{rhythm:'never'},{pond:NaN}]){
+    assert.equal(w.dispatchAction(owner,'guide',{...guide,...edit}).reason,'invalid');
+  }
+  assert.equal(w.dispatchAction(owner,'suggestGoal',{place:'shop',visits:-1}).reason,'invalid');
+  assert.equal(w.dispatchAction(owner,'suggestGoal',{place:'constructor',visits:1}).reason,'invalid');
+  const result=w.dispatchAction(owner,'guide',guide,'lifestyle');
+  assert.ok(result.ok);
+  assert.equal(w.dispatchAction(owner,'guide',guide,'lifestyle'),result);
+  assert.equal(w.bob.profile,profile);
+  assert.equal(w.bot.guidance.orchard,0);
+  assert.equal(JSON.stringify(w.policy),policy);
+  assert.equal(w.coins,30);
+  assert.equal(w.recentEvents().filter(e=>e.type==='GuidanceChanged').length,1);
+  assert.ok(!JSON.stringify(result.event).includes('orchard'));
+  assert.ok(!Object.hasOwn(w.islandView().agents[0],'guidance'));
+  w.changeControl('takeover');
+  assert.equal(w.dispatchAction(owner,'guide',guide).reason,'stale');
+});
+
+test('the same preferences change outing choices, exploration and company by mode',()=>{
+  const w=island(),a=w.bob,base=a.guidance;
+  const initial=w.companyThreshold(a),scores=[];
+  for(const autonomy of ['independent','companion','guided']){
+    w.ownerAction('guide',{...base,autonomy,pond:-1,orchard:1,social:1,explore:-1,rhythm:'late'});
+    scores.push(w.influenceScore(a,'orchard'));
+    assert.ok(w.companyThreshold(a)>initial);
+    assert.ok(w.effectiveTrait(a,'curiosity')<a.profile.traits.curiosity);
+    if(autonomy==='independent')assert.equal(w.routineDestination(a,'afternoon',true),'pond');
+  }
+  assert.deepEqual(scores,[19,57,95]);
+  assert.equal(w.routineDestination(a,'afternoon',true),'orchard');
+  assert.equal(w.preferredRhythm(a),'late');
+  a.needs.energy=10;
+  assert.equal(w.routineDestination(a,'afternoon',true),'picnic');
+  assert.equal(w.routineDestination(a,'night',true),a.routine.home);
+  w.ownerAction('guide',base);
+  assert.equal(w.preferredRhythm(a),'early');
+  assert.equal(w.companyThreshold(a),initial);
+});
+
+test('a completed autonomous visit fulfils a goal and builds a separate interest',()=>{
+  const w=island(),a=w.bob;
+  const base=a.guidance,profile=a.profile;
+  w.ownerAction('guide',{...base,autonomy:'guided',orchard:1});
+  w.ownerAction('suggestGoal',{place:'orchard',visits:1});
+  a.needs.fun=45;
+  w.setIslandPeriod('afternoon');
+  run(w,1,4);
+  assert.equal(a.targetPlace.id,'orchard');
+  assert.equal(a.goal.count,0);
+  assert.match(a.lastChoice,/your goal/);
+  assert.match(a.lastChoice,/encouragement/);
+  const reason=a.lastChoice;
+  w.ownerAction('guide',base);
+  assert.equal(a.lastChoice,reason);
+  run(w,5,4);
+  assert.equal(a.goal.status,'complete');
+  assert.equal(a.goal.count,1);
+  assert.equal(a.acquired.orchard,2);
+  assert.equal(w.influenceScore(a,'orchard'),2);
+  assert.equal(a.profile,profile);
+  assert.equal(w.bot.goal,null);
+});
+
+test('temporary goals respect takeover, retries, cancellation and elapsed simulation time',()=>{
+  const w=island();
+  w.changeControl('takeover');
+  const source=w.bindController(w.bob,'owner'),args={place:'pond',visits:3};
+  const first=w.dispatchAction(source,'suggestGoal',args,'today');
+  w.setIslandPeriod('night');
+  w.paused=true;
+  run(w,1,4);
+  assert.equal(w.simTime,0);
+  w.paused=false;
+  w.ownerAction('move',{x:624,y:466,target:'pond'});
+  run(w,4,4);
+  assert.equal(w.bob.goal.count,0);
+  assert.equal(w.dispatchAction(source,'suggestGoal',args,'today'),first);
+  assert.equal(w.bob.goal.until,960);
+  w.ownerAction('cancelGoal');
+  assert.equal(w.bob.goal,null);
+  w.ownerAction('suggestGoal',args);
+  w.bob.goal.until=w.simTime+0.25;
+  w.advanceWorld(250);
+  assert.equal(w.bob.goal.status,'expired');
+  assert.equal(w.influenceScore(w.bob,'pond'),0);
 });
 
 test('profile validation copies only versioned public data and rejects extra authority',()=>{

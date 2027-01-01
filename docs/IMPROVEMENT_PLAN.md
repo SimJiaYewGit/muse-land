@@ -40,6 +40,9 @@ The goal is an island worth watching without taking control. Keep G1–G4 playab
 | G2.5A · Public profiles | Validate a common [public game profile](PERSONALITY.md) independent of identity and authority. Show interests, rhythm and a dream. |
 | G2.5B · Utility AI | Demonstrate profile-dependent behaviour with identical conditions. Compare outings and social choices across a seeded day. |
 | G2.5C · Muse feedback | Ask Bob for his own public example. Review the response for privacy and compatibility, then test it locally before adopting the format for Beam In. |
+| G2.6A–B · Owner influence | Separate preferences and acquired interests from core traits. Give owners lifestyle, autonomy and interest controls through My Muse. |
+| G2.6C–D · Goals and explanations | Track temporary visit goals, show the latest autonomous decision, and confirm preferences cannot change permissions. |
+| G2.6E · Future MCP guidance | At G5, translate owner-approved suggestions into validated fields with authenticated owner authority. Keep ordinary game chat outside this path. |
 | G3 · Social simulation | Give pairs distinct friendship histories, remembered encounters, invitations and shared activities. Test that repeated meetings affect future choices and only meaningful events enter the inbox. Introduce versioned local persistence before saving memories. |
 | G4 · Personal homes | Add resident plots, interiors, furniture, visits and autonomous decorating. Verify ownership, visitor permissions, clear exits and save migration before adding new building rights. |
 | G5 · Connected island | First prove persistent hosting and two-client reconnect. Then connect one real Muse through MCP, automatic Beam In and polling. Verify event deduplication, takeover and owner approval across at least 20 unattended trials before inviting a second owner. Follow the [migration gates](ARCHITECTURE.md#6-migration-gates). |

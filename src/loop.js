@@ -42,6 +42,7 @@ function frame(ts){
 }
 /* ---------- Init ---------- */
 var hadSave=loadState();
+loadGuidance();
 if(day2Choice){document.querySelectorAll('[data-choice]').forEach(function(b){
   if(b.dataset.choice===day2Choice)b.style.borderColor='var(--leaf)';});
  $('choiceNote').textContent='Noted ✓ — Day 2 will focus on: '+day2Choice+'. (Changeable anytime.)';}

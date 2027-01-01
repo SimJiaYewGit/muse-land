@@ -64,8 +64,10 @@
       <dt>Personality</dt><dd id="inspPers">—</dd>
       <dt>Interests</dt><dd id="inspInterests">—</dd>
       <dt>Dream</dt><dd id="inspGoal">—</dd>
+      <dt id="whyLabel">Last choice</dt><dd id="inspWhy"></dd>
     </dl>
     <div id="inspNeeds"></div>
+    <button class="pillbtn muse-entry" id="inspectGuide">My Muse · Guide behaviour →</button>
   </div>
 
   <!-- Object overlay (opens when an interactable is clicked) -->
@@ -214,7 +216,50 @@
         </div>
       </section>
 
+      <section class="panel" data-panel="guidance" id="guidePanel">
+        <div class="card">
+          <h3 id="guideName"></h3>
+          <p class="hint" id="guideReason"></p>
+          <div class="guideModes" aria-label="Autonomy">
+            <button data-autonomy="guided">Guided</button>
+            <button data-autonomy="companion">Companion</button>
+            <button data-autonomy="independent">Independent</button>
+          </div>
+          <p id="guideHint" class="hint"></p>
+          <div class="guideFields">
+            <label>Company<select id="guideSocial">
+              <option value="-1">More solitude</option><option value="0">Natural</option><option value="1">More social</option>
+            </select></label>
+            <label>Exploration<select id="guideExplore">
+              <option value="-1">Familiar places</option><option value="0">Natural</option><option value="1">More variety</option>
+            </select></label>
+            <label>Daily rhythm<select id="guideRhythm">
+              <option value="natural">Natural</option><option value="early">Early bird</option><option value="standard">Regular hours</option><option value="late">Night owl</option>
+            </select></label>
+          </div>
+          <p id="guideSave" class="hint" role="status"></p>
+        </div>
+        <div class="card">
+          <h3>🌱 Interests</h3>
+          <p class="hint">Tap to cycle through encourage (+), discourage (−) and neutral. Preferences influence the next outing.</p>
+          <div class="guideTopics" id="guideTopics"></div>
+          <p class="hint" id="learnedInterests"></p>
+          <button id="guideReset" class="pillbtn">Reset preferences</button>
+        </div>
+        <div class="card">
+          <h3>🎯 Suggest a goal</h3>
+          <p class="hint">Give your Muse one island day (16 minutes of play). Visits during takeover don’t count. A new goal replaces the old one.</p>
+          <div class="guideFields">
+            <label>Outing<select id="goalPlace"></select></label>
+            <label>Target<select id="goalVisits"><option value="1">One visit</option><option value="3">Three visits</option></select></label>
+          </div>
+          <div class="setrow"><button class="pillbtn" id="goalStart">Suggest goal</button><button class="pillbtn" id="goalClear">Clear goal</button></div>
+          <p id="goalProgress" class="hint"></p>
+        </div>
+        <p class="hint">Goals and acquired interests last for this session. Guidance never grants permission to spend or share private information.</p>
+      </section>
       <section class="panel" data-panel="settings">
+        <button class="pillbtn muse-entry" id="openGuide">My Muse · Guide behaviour →</button>
         <div class="card">
           <h3>⚙️ Island</h3>
           <p class="sub">Muse-Land v0.3 · Style A pixel-art foundation · local bot-testing build — no hosted server yet.</p>
