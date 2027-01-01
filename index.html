@@ -2718,7 +2718,54 @@ function drawWaterSparkle(t){
   var sx=wt.x+((off+h*20)%28),sy=wt.y+6+Math.floor(h*5)*5;
   px(sx,sy,9,3,'rgba(255,255,255,.65)');
   px(wt.x+((off+18)%26),wt.y+22-Math.floor(h*3)*4,6,3,'rgba(255,255,255,.4)');
+  if(Math.sin(t*1.4+h*12.6)>0.72)px(wt.x+((off+9)%24),wt.y+14,5,3,'rgba(210,245,255,.8)');
  });
+}
+/* Ambient life (visual only): deterministic from index + render time,
+   never touches simulation randomness or state. Capped particle counts. */
+function drawAmbient(t,hour){
+ var day=hour>=6.5&&hour<18.5,dusk=hour>=17.5&&hour<21,night=hour>=21||hour<5;
+ if(day){
+  // drifting cloud shadows, soft and slow
+  for(var c=0;c<3;c++){
+   var cx=((t*(4+c*1.5)+c*420)%(W+520))-260,cy=110+c*190+Math.sin(t*.05+c)*18;
+   ctx.fillStyle='rgba(40,80,50,.07)';
+   ellipse(cx,cy,190,58);ctx.fill();ellipse(cx+110,cy+16,130,44);ctx.fill();
+  }
+  // falling petals / leaves near the orchard and plaza trees
+  var petalCols=['#ffb3c1','#ffd6a5','#c8e6a0','#fff3b0'];
+  for(var i=0;i<26;i++){
+   var h1=tileHash(i,7),h2=tileHash(3,i);
+   var px2=120+h1*720+Math.sin(t*.7+i*1.7)*16+((t*7+i*37)%60);
+   var py2=90+((h2*480+t*(9+h1*7))%500);
+   if(!insideIsland(px2,py2)||inWater(px2,py2))continue;
+   ctx.globalAlpha=.55+.35*Math.sin(t*2+i);
+   px(px2,py2,5,4,petalCols[i%4]);
+  }
+  ctx.globalAlpha=1;
+  // two butterflies wandering flower to flower
+  for(var b=0;b<2;b++){
+   var bx=300+b*340+Math.sin(t*.35+b*2.4)*130;
+   var by=300+b*120+Math.sin(t*.9+b*4)*46;
+   var flap=Math.abs(Math.sin(t*14+b*3))>0.5?5:2;
+   px(bx-flap-2,by-3,flap,6,b?'#c77dff':'#ff8fab');
+   px(bx+2,by-3,flap,6,b?'#e0aaff':'#ffb3c1');
+   px(bx-1,by-4,3,8,'#3d2c1e');
+  }
+ }
+ if(dusk||night){
+  // fireflies over grass and pond edge
+  for(var f=0;f<30;f++){
+   var fh=tileHash(f,11),fh2=tileHash(13,f);
+   var fx=110+fh*760+Math.sin(t*.5+f*2.1)*22;
+   var fy=110+fh2*460+Math.cos(t*.4+f*1.3)*16;
+   if(!insideIsland(fx,fy))continue;
+   var glow=.25+.75*Math.max(0,Math.sin(t*1.8+f*2.7));
+   ctx.globalAlpha=glow*.35;px(fx-4,fy-4,11,11,'#ffe98a');
+   ctx.globalAlpha=glow;px(fx,fy,4,4,'#fff7c0');
+  }
+  ctx.globalAlpha=1;
+ }
 }
 function drawFenceRun(x1,y1,x2,y2){
  var dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),steps=Math.max(1,Math.round(len/28));
@@ -3019,6 +3066,7 @@ function draw(view,t){
    if(((Math.round(sx/tilePx)+Math.round(sy/tilePx))%2+2)%2===0)ctx.fillRect(sx,sy,tilePx,tilePx);
  ctx.translate(viewW/2,viewH/2);ctx.scale(cam.zoom,cam.zoom);ctx.translate(-cam.x,-cam.y);
  drawGround(t);
+ drawAmbient(t,view.clockMin/60);
  var drawables=[];
  HOUSES.forEach(function(h){drawables.push({y:h.y+2,id:'0:'+h.name,fn:function(){drawHouse(h);}});});
  TREES.forEach(function(tr){drawables.push({y:tr.y,id:'1:'+tr.x,fn:function(){drawTree(tr,t);}});});

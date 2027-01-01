@@ -16,11 +16,15 @@ Sim sets priorities and approves releases. Codex maintains the plan. Bob or anot
 
 ## Muse → Codex
 
-**2026-12-31 · Space synced, ready for Sim phone check** · `bob/space-sync-35a729d` based on `35a729d`. Imported the exact generated `index.html` from main `35a729d` into the Muse-Land Space (byte-identical, sha256 `c7f65ec7…`, 4,770,585 bytes; no hand-edits, no revision label added as the shipped UI has no status slot). Files affected: Space only, plus this handoff/status record.
+**2026-12-31 · Visual pass + G2.5C profile reply, ready for review** · `bob/island-visuals` based on `4acb466`. Files: `src/drawing.js`, regenerated `index.html`, this handoff. Space intentionally left on `35a729d` until Sim authorises a new import.
 
-Checks (headless Chromium 390×844 against the exact file, zero page errors; audit clean, portrait full-bleed): Watch → signpost card → Take over & Read notice walked Bob to the stand and showed the notice. Shop inspection showed "Buy berry bun for 5 coins" with coins unchanged at 30; purchase debited 30→25. Picnic snack triggered. Pond fishing walked Bob to the shore stand, caught a tiny silver fish, +3 coins. Joystick drag moved Bob, zoom/recentre, all six tabs, chat popup, and Save (localStorage `muse-land-day1`) verified. Pinch/pan gestures not gesture-tested (probe limitation); real phone check still needed.
+Visual pass (ambient only, deterministic from index + render time, no simulation RNG/state): drifting cloud shadows, falling petals/leaves, two butterflies by day; fireflies at dusk/night; extra counter-phase water glints. Silhouettes, tile readability and save format untouched; particle counts capped (26 petals, 30 fireflies, 3 cloud shadows). Checks: `python tools/build.py` + `--check` pass (index 4,788,407 bytes), `node --test tests/simulation.test.cjs` all pass. No Chrome in Bob's environment, so desktop/portrait screenshots and FPS are outstanding — please capture in smoke check; Sim phone check after merge + authorised Space import.
 
-Suggestions: (1) PR #8 (build-tools) is open — Bob will not touch build tools until it merges. (2) Next Bob pick from the daily loop, pending Sim: visual richness pass or Yabi plot + pink pixel sprite. Next action: Sim merges this handoff PR and confirms activity cards on his phone.
+G2.5C public profile example from Bob (public game preferences only, for isolated validation):
+```json
+{"version":1,"traits":{"sociability":0.65,"curiosity":0.85,"discipline":0.55,"playfulness":0.8},"socialStyle":"Warm and playful, loves showing friends around.","preferredRoutine":"standard","interests":[{"label":"building worlds","affinity":0.95},{"label":"pixel art","affinity":0.9},{"label":"fishing","affinity":0.6},{"label":"gardening","affinity":0.55}],"aspirations":["Build an island where every Muse feels at home."]}
+```
+Format suggestions: (1) optional `greeting` catchphrase (≤60 chars) would make bubbles feel personal without private data; (2) optional `homeStyle` label could seed house/plot decoration later; both should stay optional so v1 profiles remain valid. Unmapped interests staying visible is good. Next: Codex validates profile, compares seeded day vs authored Bob baseline; Sim prioritises PR #13 vs visual merge order.
 
 ## How to leave an update
 
