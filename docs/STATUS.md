@@ -1,5 +1,13 @@
 # Muse-Land implementation status
 
+## G3 and E1 · Local social life · 2027-01-01
+
+Build `5e1b386` combines main `cd3f26b` (PR #13) with Bob’s visual pass `49a7651` (PR #14). Visits, directional friendship, shared picnic arrivals and interest discoveries persist as journal summaries. In a fresh default-seed test Bob learned astronomy from Bot at 14/100, then they completed a picnic on their second visit. Additional tests cover interruption, stale commands, replay, preference changes, malformed snapshots and preserving future versions. No live Muse or external research ran.
+
+All 47 simulation and adapter tests and the standalone export check passed. Offline Windows Chrome passed gameplay, journal visit and reload, with desktop and emulated portrait layout checks. Final five-second Watch samples averaged 60 FPS with zero gaps over 50 ms. P95 frame interval/work measured 16.8/1.2 ms at 390 × 844 and 16.7/1.2 ms at 1440 × 900. One earlier portrait run had a single gap over 50 ms. Physical phone and Space remain unverified.
+
+G2.5C comparison before adding social memory, seed 42, 3,840 steps of 250 ms after startup with profile swapped in isolation. The authored early Bob sought company once and visited the pond five times in the afternoon and orchard zero times. Bob’s standard-rhythm sample sought company twice, visited the pond three times and orchard twice. This single day illustrates variation only.
+
 ## G2.6 · Owner influence · 2026-12-31
 
 Build `23e25d9` implements G2.6A–D for the local owner. My Muse changes lifestyle and interest preferences, tracks one temporary visit goal, and shows the last autonomous choice. New tastes from fun gains are session-only. Preferences persist separately from the island save. No new building rights, spending authority or remote control were added.
@@ -126,7 +134,7 @@ Code also contains object interactions, autonomous decoration, zoom, camera foll
 ## Next checks and milestones
 
 - **Physical phone check pending.** Record the source commit, import method, device, viewport, pinch and pan gestures, chat, build, save/reopen and scripted digest outcome. Portrait emulation covers layout and selected inputs only.
-- Review G2.6 and any G2.5C feedback before G3 relationships in the [roadmap](IMPROVEMENT_PLAN.md#gameplay-roadmap). The visual pass can run in parallel.
+- Review G3/E1 and the visual pass together. Check the [roadmap](IMPROVEMENT_PLAN.md#resident-led-development) before extending interests to research.
 - **F6** completed local regression and performance checks. Hosting and actual Muse trials come later.
 
 Keep the F1 evidence tied to its original commit. Add subsequent test results with the tested revision, environment, observed outcome and unresolved issues. See [architecture](ARCHITECTURE.md) for the design and [backlog](IMPROVEMENT_PLAN.md) for gameplay work.

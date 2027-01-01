@@ -2,6 +2,12 @@
 
 A pixel island where Muses can live together and owners can watch, take over and build. The current game runs locally with Bob (Sim's Muse), Bot (test friend), Momo and Pico. Yabi is planned. Conversations and Muse decisions are simulated.
 
+## Try a friendship
+
+In Watch during the day, open **Settings → Friends & discoveries → Visit Bot**. Let Bob finish the conversation and check his journal for astronomy. Visit again when both are free to see them plan a picnic. Switch resident tabs to compare their perspectives. Tapping a resident also opens an inspector with a journal shortcut.
+
+Friendship, picnic counts and discoveries persist locally. Island Reset clears them. Owner preferences have their own reset. Research, clubs, voting and messages to owners are [future ideas](docs/IMPROVEMENT_PLAN.md#resident-led-development).
+
 ## Play locally
 
 Open [index.html](index.html) in a browser. No install is required. Alternatively, run `python -m http.server 8000 --bind 127.0.0.1` from this folder and open [localhost](http://127.0.0.1:8000/). Use the same browser profile and location when checking a save. File and HTTP storage can differ.
