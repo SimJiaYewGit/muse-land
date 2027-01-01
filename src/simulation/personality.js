@@ -40,19 +40,19 @@ const demoProfiles={
  bot:publicProfile({
    version:1,traits:{sociability:0.78,curiosity:0.91,discipline:0.8,playfulness:0.3},
    socialStyle:'Curious and literal. Loves sharing discoveries.',preferredRoutine:'standard',
-   interests:[{label:'reading',affinity:1},{label:'shopping',affinity:0.72},{label:'exploring',affinity:0.58}],
+   interests:[{label:'reading',affinity:1},{label:'shopping',affinity:0.72},{label:'exploring',affinity:0.58},{label:'astronomy',affinity:0.7}],
    aspirations:['Catalogue every island notice.']
  }),
  momo:publicProfile({
    version:1,traits:{sociability:0.36,curiosity:0.28,discipline:0.72,playfulness:0.4},
    socialStyle:'A quiet gardener who shows affection through baking.',preferredRoutine:'early',
-   interests:[{label:'gardening',affinity:1},{label:'flowers',affinity:0.8},{label:'food',affinity:0.74}],
+   interests:[{label:'gardening',affinity:1},{label:'flowers',affinity:0.8},{label:'food',affinity:0.74},{label:'baking',affinity:0.85}],
    aspirations:['Grow enough fruit to open a bakery.']
  }),
  pico:publicProfile({
    version:1,traits:{sociability:0.92,curiosity:0.97,discipline:0.22,playfulness:0.98},
    socialStyle:'Outgoing and spontaneous. Sings for anyone who stops to listen.',preferredRoutine:'late',
-   interests:[{label:'music',affinity:1},{label:'shells',affinity:0.82},{label:'exploring',affinity:0.73}],
+   interests:[{label:'music',affinity:1},{label:'shells',affinity:0.82},{label:'exploring',affinity:0.73},{label:'poetry',affinity:0.67}],
    aspirations:['Compose a song from sounds around the island.']
  })
 };
@@ -73,13 +73,13 @@ function socialBreak(a){return 54-34*effectiveTrait(a,'sociability')+randomUnit(
 function socialTarget(a){
  let best=null,score=-Infinity;
  for(const other of agents){
-   if(other===a||other.eventLock||other.state==='chat'||other.state==='sleep'||
+   if(other===a||other.outing||other.eventLock||other.state==='chat'||other.state==='sleep'||
       homeTime(islandPeriod(other))||driverFor(other)==='scripted')continue;
    const shared=a.profile.interests.reduce((sum,i)=>{
      const match=other.profile.interests.find(o=>o.label===i.label);
      return sum+(match?i.affinity*match.affinity:0);
    },0);
-   const value=shared*80-dist(a,other);
+   const value=shared*80+friendship(a,other)*1.5-dist(a,other);
    if(value>score){score=value;best=other;}
  }
  return best;
@@ -110,5 +110,5 @@ function outingScore(a,place,period,first){
  if(!a.recentPlaces.includes(place.id))score+=curiosity*22;
  if(place.id===a.targetPlace?.id)score-=62;
  else if(a.recentPlaces.includes(place.id))score-=curiosity*32;
- return score-dist(a,place)/32+influenceScore(a,place.id);
+ return score-dist(a,place)/32+influenceScore(a,place.id)+passion(a,outingTopics[place.id])*0.22;
 }

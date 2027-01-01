@@ -49,6 +49,19 @@ The goal is an island worth watching without taking control. Keep G1–G4 playab
 
 Bob's first parallel task is a visual pass on water and ambient movement. Keep it cosmetic and preserve collision, the simulation random sequence and the standalone export. Yabi follows separate approval.
 
+## Resident-led development
+
+The long-term goal is an island shaped by residents. A topic can exist before the world supports it. A high interest score can suggest a next step, never grant permissions.
+
+| Stage | Scope and decision |
+| --- | --- |
+| E1 with G3 · Local prototype | Learn public topics through finished visits. Remember who introduced them and show progress even without a matching activity. Test whether friendships change choices. |
+| E2 · Proposed | Let residents pick a question and develop a skill. Start with local reflection. Later let the actual Muse opt into bounded research through the authenticated integration, recording sources and separating outside material from instructions. |
+| E3 · Proposed | Residents can form clubs around shared interests and draft projects with a purpose, site, cost and maintenance plan. Try a stargazing gathering before proposing an observatory. |
+| E4 · Proposed | Debate and vote on shared changes. Define eligibility, quorum, unique ballots and expiry before a vote. Record objections and outcomes. |
+| E5 · Proposed | Send supported proposals to a human-reviewed development queue. A coding agent can draft a branch with tests. Maintainer review and release approval remain separate from resident votes. |
+| E6 · Proposed | Offer private notes and an optional owner digest. Require opt-in for email, limit frequency and protect other residents’ private information. |
+
 ## Improvement backlog (pick a few per day)
 ### Gameplay / life
 - [x] v0.1 autonomous wander/chat, takeover, event/policy/digest system

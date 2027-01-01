@@ -107,6 +107,7 @@ function syncPolicyControls(){
 function flushEffects(){
  for(const {type,args} of takeEffects()){
    switch(type){
+     case 'journal':saveJournals();break;
      case 'buildEvent': showBuildEvent(args[0]);break;
      case 'chat': pushChatLine(...args);break;
      case 'mode': displayMode(...args);break;

@@ -146,6 +146,16 @@ Guided, Companion and Independent multiply the interest, goal and social or expl
 
 Successful autonomous arrivals advance a matching goal. A fun gain at a previously low-affinity destination adds two points to that resident's acquired interest, capped at twelve. Goals expire after 960 seconds of active simulation or upon completion. Goals and learning are session-only pending a versioned memory design.
 
+### Social memory and discovery
+
+The owner may suggest a visit in Watch via a bound command. The simulation chooses autonomous targets and owns all outcomes in `simulation/social.js`. The same completion path handles both. A scheduled callback checks conversation identity before crediting either side. Each resident tracks the other independently. Mutual scores of at least 16 allow a picnic when both are free. Both must arrive before timeout or interruption. Ordinary meetings never wake a Muse.
+
+Public interests rotate per pair, starting with unmapped topics. Authored lines cover demo topics. Custom labels are display data only. Repeated exposure raises curiosity-weighted interest up to 100. Only mapped topics affect destination scores. Neither interests nor friendships grant rights or edit the base profile.
+
+The journal effect sends no chat content. The browser adapter saves a detached version 1 snapshot under `muse-land-social-v1` separately from island state and guidance. Restore validates the complete roster before replacement, with unique peers and up to 48 unique topics per resident. Missing keys start empty. Unreadable or incompatible records block writes until explicit island reset. In-flight conversations and invitations do not resume on reload. All resident tabs are visible locally. Revisit visibility and identity before multiplayer.
+
+### Future owner guidance
+
 G2.6E is proposed for G5. A future authenticated owner channel could translate a natural-language preference into the same constrained fields. A Muse connection or an in-world message alone must never authorize an owner action. No remote influence endpoint exists in the local game.
 
 ## 5. Control, autonomy and trust

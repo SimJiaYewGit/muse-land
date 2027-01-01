@@ -77,11 +77,12 @@ function approachResident(a,target,dx,dy){
    routeTo(a,{x:target.x,y:target.y})||[];
 }
 function startChat(a,b){
+ a.chatTopics=[sharedTopic(a,b),sharedTopic(b,a)];
  a.state='chat';b.state='chat';a.chatWith=b;b.chatWith=a;
  a.stateLabel='Chatting with '+b.name;b.stateLabel='Chatting with '+a.name;
  a.path=[];b.path=[];faceToward(a,b.x,b.y);faceToward(b,a.x,a.y);
- var lines=[{who:a,text:GREETS[a.id]},{who:b,text:pick(LINES[b.id])},
-            {who:a,text:pick(LINES[a.id])},{who:b,text:smallTalk(b)}];
+ var lines=[{who:a,text:GREETS[a.id]},{who:b,text:topicLine(b,a.chatTopics[1])},
+            {who:a,text:topicLine(a,a.chatTopics[0])},{who:b,text:smallTalk(b)}];
  if(randomUnit()<a.profile.traits.sociability)lines.push({who:a,text:smallTalk(a)});
  a.chatLines=lines.slice();b.chatLines=[];
  a.chatTimer=0.4;b.chatTimer=999;
@@ -90,7 +91,7 @@ function startChat(a,b){
 }
 function endChat(a){
  var b=a.chatWith;
- [a,b].forEach(function(x){if(!x)return;x.chatWith=null;x.chatLines=[];
+ [a,b].forEach(function(x){if(!x)return;x.chatTopics=null;x.chatWith=null;x.chatLines=[];
    if(!isOwnerControlled(x)){x.state='idle';x.timer=1.5+randomUnit()*3;x.stateLabel='Daydreaming';}});
 }
 
